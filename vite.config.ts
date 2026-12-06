@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  base: process.env.GITHUB_ACTIONS ? '/buildx-web/' : '/',
+  base: process.env.GITHUB_ACTIONS ? '/buildx/' : '/',
   plugins: [react(), tailwindcss()],
   server: {
     host: true,
