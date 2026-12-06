@@ -19,6 +19,7 @@ import { ProductModal } from './components/ProductModal';
 import { BlogPage } from './pages/BlogPage';
 import { DuotoneMagnifierIcon } from './components/CircuitPattern';
 import { PixelWordmarkFooter } from './components/PixelWordmarkFooter';
+import { assetUrl, stripBasePath, withBasePath } from './utils/assetUrl';
 
 type CatalogFilter = 'all' | 'software' | 'hardware' | 'open-source';
 
@@ -44,7 +45,7 @@ function getStatusAccent(status: BuildXProduct['status']) {
 export function App() {
   const { theme, toggleTheme } = useTheme();
   const [pathname, setPathname] = useState(() =>
-    typeof window !== 'undefined' ? window.location.pathname : '/'
+    typeof window !== 'undefined' ? stripBasePath(window.location.pathname) : '/'
   );
   const [filter, setFilter] = useState<CatalogFilter>('all');
   const [query, setQuery] = useState('');
@@ -54,7 +55,7 @@ export function App() {
   const [submitNote, setSubmitNote] = useState('');
 
   useEffect(() => {
-    const onPopState = () => setPathname(window.location.pathname);
+    const onPopState = () => setPathname(stripBasePath(window.location.pathname));
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -67,11 +68,12 @@ export function App() {
   const navigate = (target: string) => {
     const [rawPath, hash] = target.split('#');
     const nextPath = rawPath || '/';
-    if (window.location.pathname !== nextPath) {
-      window.history.pushState(null, '', target);
+    const urlTarget = withBasePath(target);
+    if (pathname !== nextPath) {
+      window.history.pushState(null, '', urlTarget);
       setPathname(nextPath);
     } else if (hash) {
-      window.history.replaceState(null, '', target);
+      window.history.replaceState(null, '', urlTarget);
     }
 
     if (hash) {
@@ -134,14 +136,14 @@ ${submitNote.trim()}`
       <header className="sticky top-0 z-30 bg-[var(--bx-bg)]/90 backdrop-blur-md border-b border-[var(--bx-border)]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
           <a
-            href="/"
+            href={withBasePath('/')}
             onClick={(e) => {
               e.preventDefault();
               navigate('/');
             }}
             className="flex items-center gap-2.5 shrink-0"
           >
-            <img src="/logos/buildx.svg" alt="Build x" className="w-6 h-6 object-contain" />
+            <img src={assetUrl('/logos/buildx.svg')} alt="Build x" className="w-6 h-6 object-contain" />
             <span className="font-mono font-bold text-base tracking-tight text-[var(--bx-text)]">
               {BUILDX_META.name}
             </span>
@@ -150,7 +152,7 @@ ${submitNote.trim()}`
           <div className="flex items-center gap-5 sm:gap-6">
             <nav className="flex items-center gap-5 text-xs font-medium text-[var(--bx-muted)]">
               <a
-                href="/#products"
+                href={withBasePath('/#products')}
                 onClick={(e) => {
                   e.preventDefault();
                   navigate('/#products');
@@ -160,7 +162,7 @@ ${submitNote.trim()}`
                 Products
               </a>
               <a
-                href="/blog"
+                href={withBasePath('/blog')}
                 onClick={(e) => {
                   e.preventDefault();
                   navigate('/blog');
@@ -174,7 +176,7 @@ ${submitNote.trim()}`
                 Blog
               </a>
               <a
-                href="/#submit"
+                href={withBasePath('/#submit')}
                 onClick={(e) => {
                   e.preventDefault();
                   navigate('/#submit');
@@ -319,7 +321,7 @@ ${submitNote.trim()}`
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="w-12 h-12 rounded-none overflow-hidden bg-white dark:bg-black border border-[var(--bx-border)] flex items-center justify-center p-1.5 shrink-0 group-hover:border-[var(--bx-accent)] transition-colors">
                             <img
-                              src={product.logo}
+                              src={assetUrl(product.logo)}
                               alt={product.name}
                               loading="lazy"
                               className="w-full h-full object-contain"
@@ -408,7 +410,7 @@ ${submitNote.trim()}`
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-5 space-y-4">
               <img
-                src="/illustrations/submit-isometric.png"
+                src={assetUrl('/illustrations/submit-isometric.png')}
                 alt="Isometric build crate with code and hardware gear"
                 className="w-20 h-20 sm:w-24 sm:h-24 object-contain select-none"
               />
@@ -420,7 +422,7 @@ ${submitNote.trim()}`
               </p>
               <div className="flex items-center gap-3 pt-2">
                 <img
-                  src="/hero_avatar.png"
+                  src={assetUrl('/hero_avatar.png')}
                   alt={BUILDX_META.founderHandle}
                   className="w-10 h-10 rounded-full object-cover object-top border border-[var(--bx-spotlight-border)]"
                 />

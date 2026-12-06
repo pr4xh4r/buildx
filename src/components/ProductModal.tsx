@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowUpRight, Check, Copy, Mail, Sparkles, Terminal, X } from 'lucide-react';
 import { BUILDX_META, type BuildXProduct } from '../data/productsData';
+import { assetUrl } from '../utils/assetUrl';
 
 interface ProductModalProps {
   product: BuildXProduct | null;
@@ -49,7 +50,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ product, onClose }) 
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
             <div className="w-14 h-14 rounded-none overflow-hidden bg-white dark:bg-black border border-[var(--bx-border)] flex items-center justify-center p-2 shrink-0">
-              <img src={product.logo} alt={product.name} className="w-full h-full object-contain" />
+              <img src={assetUrl(product.logo)} alt={product.name} className="w-full h-full object-contain" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">

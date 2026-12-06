@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Check, ChevronRight, Clock, Copy, Terminal } fro
 import { BUILDX_META } from '../data/productsData';
 import { BUILDX_POSTS, type BlogCategory, type BuildXPost } from '../data/blogData';
 import { DuotoneMagnifierIcon } from '../components/CircuitPattern';
+import { assetUrl } from '../utils/assetUrl';
 
 interface BlogPageProps {
   postId: string | null;
@@ -64,7 +65,7 @@ const ArticleReader: React.FC<{
 
         <div className="flex items-center gap-3 pt-1">
           <img
-            src="/hero_avatar.png"
+            src={assetUrl('/hero_avatar.png')}
             alt={BUILDX_META.founderHandle}
             className="w-9 h-9 rounded-full object-cover object-top border border-[var(--bx-border)]"
           />
