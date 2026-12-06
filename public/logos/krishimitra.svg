@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="Krishi Mitra">
+  <defs>
+    <linearGradient id="km-g1" x1="20" y1="108" x2="108" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#84CC16"/>
+    </linearGradient>
+    <linearGradient id="km-g2" x1="64" y1="16" x2="108" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4ADE80"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <mask id="km-cut">
+      <rect width="128" height="128" fill="#FFF"/>
+      <path d="M22 106L78 50" stroke="#000" stroke-width="9" stroke-linecap="round"/>
+    </mask>
+  </defs>
+  <g mask="url(#km-cut)">
+    <path d="M24 98C24 54 54 24 102 22C98 62 72 90 36 96L24 98Z" fill="url(#km-g1)"/>
+    <path d="M44 106C68 106 96 86 106 46C80 54 60 72 44 106Z" fill="url(#km-g2)" opacity="0.9"/>
+  </g>
+  <circle cx="84" cy="44" r="7" fill="#D9F99D"/>
+</svg>

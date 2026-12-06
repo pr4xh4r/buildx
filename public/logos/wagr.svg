@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <!-- Vibrant multi-stop gradient — purple → pink → amber -->
+    <linearGradient id="bg" x1="2" y1="2" x2="46" y2="46">
+      <stop offset="0%" stop-color="#7C3AED"/>
+      <stop offset="40%" stop-color="#E04098"/>
+      <stop offset="75%" stop-color="#F97316"/>
+      <stop offset="100%" stop-color="#FBBF24"/>
+    </linearGradient>
+    <!-- Glass sheen across top -->
+    <linearGradient id="sheen" x1="24" y1="0" x2="24" y2="28">
+      <stop offset="0%" stop-color="white" stop-opacity="0.28"/>
+      <stop offset="50%" stop-color="white" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <!-- Bottom depth -->
+    <linearGradient id="depth" x1="24" y1="48" x2="24" y2="32">
+      <stop offset="0%" stop-color="black" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="black" stop-opacity="0"/>
+    </linearGradient>
+    <!-- W stroke -->
+    <linearGradient id="wStroke" x1="24" y1="12" x2="24" y2="36">
+      <stop offset="0%" stop-color="white"/>
+      <stop offset="100%" stop-color="white" stop-opacity="0.9"/>
+    </linearGradient>
+    <!-- Soft mark glow -->
+    <filter id="markGlow">
+      <feGaussianBlur stdDeviation="1.6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background squircle -->
+  <rect width="48" height="48" rx="12" fill="url(#bg)"/>
+  <!-- Bottom depth layer -->
+  <rect width="48" height="48" rx="12" fill="url(#depth)"/>
+  <!-- Top glass sheen -->
+  <path d="M12,0 H36 Q48,0 48,12 V28 H0 V12 Q0,0 12,0 Z" fill="url(#sheen)"/>
+  <!-- Inner highlight border -->
+  <rect x="0.75" y="0.75" width="46.5" height="46.5" rx="11.25" fill="none" stroke="white" stroke-opacity="0.18"/>
+
+  <!-- W glow -->
+  <path d="M10 14 L16.5 35 L24 18 L31.5 35 L38 14"
+        stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.15" filter="url(#markGlow)"/>
+  <!-- W mark -->
+  <path d="M10 14 L16.5 35 L24 18 L31.5 35 L38 14"
+        stroke="url(#wStroke)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <!-- Diamond accent — bright white -->
+  <path d="M24 5.5 L26.5 11.5 L24 17.5 L21.5 11.5 Z" fill="white" opacity="0.95"/>
+</svg>

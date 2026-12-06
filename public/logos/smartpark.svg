@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="SmartPark AI">
+  <defs>
+    <linearGradient id="sp-p1" x1="22" y1="20" x2="78" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="sp-p2" x1="56" y1="22" x2="108" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
+    </linearGradient>
+  </defs>
+  <!-- Overlapping dual-pin / bay geometry inspired by modern SaaS marks -->
+  <path d="M50 18C32.3 18 18 32.3 18 50C18 72.5 50 108 50 108C50 108 82 72.5 82 50C82 32.3 67.7 18 50 18Z" fill="url(#sp-p1)"/>
+  <path d="M78 22C60.3 22 46 36.3 46 54C46 76.5 78 110 78 110C78 110 110 76.5 110 54C110 36.3 95.7 22 78 22Z" fill="url(#sp-p2)" opacity="0.88"/>
+  <circle cx="78" cy="52" r="13" fill="#FFFFFF"/>
+</svg>

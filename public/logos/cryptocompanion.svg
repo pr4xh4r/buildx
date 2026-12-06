@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="CryptoCompanion mark">
+  <rect width="128" height="128" rx="32" fill="#7D56FE" />
+  <circle cx="89" cy="39" r="9" fill="#F0E7FF" />
+  <path
+    d="M89 45A33 33 0 1 0 89 83"
+    fill="none"
+    stroke="#FDFDFD"
+    stroke-linecap="round"
+    stroke-width="14"
+  />
+  <path d="M62 45h13l14 19-14 19H62l14-19Z" fill="#F0E7FF" />
+</svg>
