@@ -1,8 +1,21 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Clock, Copy, Terminal } from 'lucide-react';
+import React, { useCallback, useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  ChevronRight,
+  Clock,
+  Copy,
+  PenLine,
+  ShieldCheck,
+  Terminal,
+} from 'lucide-react';
 import { BUILDX_META } from '../data/productsData';
 import { BUILDX_POSTS, type BlogCategory, type BuildXPost } from '../data/blogData';
+import { useTheme } from '../context/theme';
 import { DuotoneMagnifierIcon } from '../components/CircuitPattern';
+import { SubmissionModal } from '../components/SubmissionModal';
 import { assetUrl } from '../utils/assetUrl';
 
 interface BlogPageProps {
@@ -10,7 +23,7 @@ interface BlogPageProps {
   onNavigate: (path: string) => void;
 }
 
-const CATEGORIES: BlogCategory[] = ['All', 'Engineering', 'Hardware', 'Notes'];
+const CATEGORIES: BlogCategory[] = ['All', 'Engineering', 'Community', 'Hardware', 'Notes'];
 
 const ArticleReader: React.FC<{
   post: BuildXPost;
@@ -48,6 +61,12 @@ const ArticleReader: React.FC<{
           <span className="font-mono text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-none bg-[var(--bx-accent-soft)] text-[var(--bx-accent)]">
             {post.category}
           </span>
+          {post.reviewedByBuildX && (
+            <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-none border border-[var(--bx-border)] bg-[var(--bx-surface-subtle)] text-[var(--bx-text)]">
+              <ShieldCheck className="w-3 h-3 text-[var(--bx-accent)]" />
+              Reviewed by Build x
+            </span>
+          )}
           <span className="font-mono text-xs text-[var(--bx-dim)]">{post.publishedAt}</span>
           <span className="inline-flex items-center gap-1 font-mono text-xs text-[var(--bx-dim)]">
             <Clock className="w-3.5 h-3.5" />
@@ -63,16 +82,38 @@ const ArticleReader: React.FC<{
           {post.excerpt}
         </p>
 
-        <div className="flex items-center gap-3 pt-1">
-          <img
-            src={assetUrl('/hero_avatar.png')}
-            alt={BUILDX_META.founderHandle}
-            className="w-9 h-9 rounded-full object-cover object-top border border-[var(--bx-border)]"
-          />
-          <div className="text-xs">
-            <div className="font-semibold text-[var(--bx-text)]">@{BUILDX_META.founderHandle}</div>
-            <div className="text-[var(--bx-dim)]">{BUILDX_META.name}</div>
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+          <div className="flex items-center gap-3">
+            {!post.author && (
+              <img
+                src={assetUrl('/hero_avatar.png')}
+                alt={BUILDX_META.founderHandle}
+                loading="lazy"
+                decoding="async"
+                className="w-9 h-9 rounded-full object-cover object-top border border-[var(--bx-border)]"
+              />
+            )}
+            <div className="text-xs">
+              <div className="font-semibold text-[var(--bx-text)]">
+                @{post.author ?? BUILDX_META.founderHandle}
+              </div>
+              <div className="text-[var(--bx-dim)]">
+                {post.author ? 'Community Contributor' : BUILDX_META.name}
+              </div>
+            </div>
           </div>
+
+          {post.projectUrl && (
+            <a
+              href={post.projectUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="cred-outline-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-none bg-[var(--bx-surface)] text-xs font-semibold text-[var(--bx-text)]"
+            >
+              <span>View Project</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </a>
+          )}
         </div>
       </header>
 
@@ -160,8 +201,15 @@ const ArticleReader: React.FC<{
 };
 
 export const BlogPage: React.FC<BlogPageProps> = ({ postId, onNavigate }) => {
+  const { theme } = useTheme();
   const [category, setCategory] = useState<BlogCategory>('All');
   const [query, setQuery] = useState('');
+  const [submitOpen, setSubmitOpen] = useState(false);
+
+  const closeSubmit = useCallback(() => setSubmitOpen(false), []);
+  const natureBg = assetUrl(
+    theme === 'dark' ? '/backgrounds/nature-night.webp' : '/backgrounds/nature-day.webp'
+  );
 
   const activePost = useMemo(
     () => (postId ? BUILDX_POSTS.find((p) => p.id === postId) ?? null : null),
@@ -209,7 +257,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ postId, onNavigate }) => {
 
   return (
     <div className="space-y-10">
-      <div className="space-y-5">
+      <div className="space-y-6">
         <button
           type="button"
           onClick={() => onNavigate('/')}
@@ -219,32 +267,51 @@ export const BlogPage: React.FC<BlogPageProps> = ({ postId, onNavigate }) => {
           <span>Back to home</span>
         </button>
 
-        <div className="flex flex-col gap-5 border-b border-[var(--bx-border)] pb-5">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-2">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--bx-accent)]">
-                Writing
-              </div>
-              <h1 className="font-pixel-head text-4xl sm:text-5xl font-bold tracking-tight text-[var(--bx-text)]">
-                Build blog.
-              </h1>
-              <p className="text-sm text-[var(--bx-muted)] max-w-xl leading-relaxed">
-                Engineering writeups, hardware wiring notes, and build logs from Build x.
-              </p>
-            </div>
+        <div className="cred-card rounded-none p-6 sm:p-8 relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <img
+            src={natureBg}
+            alt=""
+            decoding="async"
+            aria-hidden="true"
+            className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-bottom [image-rendering:pixelated]"
+          />
+          <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 blog-card-nature-veil" />
 
-            <div className="relative w-full sm:w-72">
-              <DuotoneMagnifierIcon className="w-4 h-4 text-[var(--bx-text)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search articles, tags..."
-                className="w-full pl-10 pr-4 py-2 rounded-none bg-[var(--bx-surface)] border border-[var(--bx-border)] text-sm text-[var(--bx-text)] placeholder:text-[var(--bx-dim)] focus:outline-none focus:border-[var(--bx-accent)] transition-colors"
-              />
+          <div className="relative z-10 space-y-3 max-w-xl">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--bx-accent)]">
+              Writing
+            </div>
+            <h1 className="font-pixel-head text-4xl sm:text-5xl font-bold tracking-tight text-[var(--bx-text)]">
+              Build blog.
+            </h1>
+            <p className="text-sm text-[var(--bx-muted)] leading-relaxed">
+              Engineering writeups, architecture notes, and build logs from Build x.
+            </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => setSubmitOpen(true)}
+                className="cred-tactile-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-none text-xs font-bold cursor-pointer"
+              >
+                <PenLine className="w-3.5 h-3.5" />
+                <span>Submit a Post</span>
+              </button>
+              <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--bx-muted)]">
+                <ShieldCheck className="w-3.5 h-3.5 text-[var(--bx-accent)]" />
+                Published after Build x review
+              </span>
             </div>
           </div>
 
+          <img
+            src={assetUrl('/illustrations/blog-isometric.png')}
+            alt="Pixel-art engineering field journal with code card, pen, and sprout"
+            decoding="async"
+            className="relative z-10 w-28 h-28 sm:w-36 sm:h-36 object-contain select-none shrink-0 self-start sm:self-center [image-rendering:pixelated]"
+          />
+        </div>
+
+        <div className="flex flex-col-reverse sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--bx-border)] pb-5">
           <div className="flex flex-wrap items-center gap-6">
             {CATEGORIES.map((cat) => {
               const count =
@@ -270,6 +337,17 @@ export const BlogPage: React.FC<BlogPageProps> = ({ postId, onNavigate }) => {
               );
             })}
           </div>
+
+          <div className="relative w-full sm:w-72">
+            <DuotoneMagnifierIcon className="w-4 h-4 text-[var(--bx-text)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search articles, tags..."
+              className="w-full pl-10 pr-4 py-2 rounded-none bg-[var(--bx-surface)] border border-[var(--bx-border)] text-sm text-[var(--bx-text)] placeholder:text-[var(--bx-dim)] focus:outline-none focus:border-[var(--bx-accent)] transition-colors"
+            />
+          </div>
         </div>
       </div>
 
@@ -290,7 +368,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ postId, onNavigate }) => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredPosts.map((post) => (
             <article
               key={post.id}
@@ -332,6 +410,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ postId, onNavigate }) => {
                 <div className="pt-3 border-t border-[var(--bx-border)] flex items-center justify-between text-xs">
                   <span className="font-mono text-[11px] text-[var(--bx-dim)]">
                     {post.publishedAt}
+                    {post.author ? ` · @${post.author}` : ''}
                   </span>
                   <span className="inline-flex items-center gap-1 font-semibold text-[var(--bx-accent)] group-hover:translate-x-0.5 transition-transform">
                     <span>Read article</span>
@@ -343,6 +422,8 @@ export const BlogPage: React.FC<BlogPageProps> = ({ postId, onNavigate }) => {
           ))}
         </div>
       )}
+
+      <SubmissionModal open={submitOpen} initialKind="blog" onClose={closeSubmit} />
     </div>
   );
 };

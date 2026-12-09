@@ -1,46 +1,333 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
-  ChevronRight,
-  Cpu,
+  Check,
+  Copy,
+  FileText,
   Layers,
+  Mail,
   Moon,
-  Send,
+  ShieldCheck,
+  SlidersHorizontal,
   Sun,
 } from 'lucide-react';
 import { useTheme } from './context/theme';
 import {
   BUILDX_META,
   BUILDX_PRODUCTS,
-  type BuildXProduct,
 } from './data/productsData';
-import { ProductModal } from './components/ProductModal';
+import { SubmissionModal } from './components/SubmissionModal';
 import { BlogPage } from './pages/BlogPage';
+import { ProductDetailPage } from './pages/ProductDetailPage';
 import { DuotoneMagnifierIcon } from './components/CircuitPattern';
+import { GithubIcon, LinkedinIcon, TwitterIcon } from './components/Icons';
+import { PixelMosaicEdge, PixelSproutIcon } from './components/PixelNatureAccents';
+import { PixelNaturePhysics } from './components/PixelNaturePhysics';
 import { PixelWordmarkFooter } from './components/PixelWordmarkFooter';
 import { assetUrl, stripBasePath, withBasePath } from './utils/assetUrl';
+import {
+  buildGitHubSubmissionUrl,
+  buildMailtoSubmissionUrl,
+  formatBlogSubmission,
+  formatProjectSubmission,
+  type SubmissionKind,
+} from './utils/submission';
 
 type CatalogFilter = 'all' | 'software' | 'hardware' | 'open-source';
 
-function getStatusAccent(status: BuildXProduct['status']) {
-  if (status === 'Open Source') {
-    return {
-      dot: 'bg-[#47c832] dark:bg-[#70e627]',
-      badge: 'text-[#1ea012] dark:text-[#70e627] border-[#1ea012]/30 dark:border-[#70e627]/35 bg-[#1ea012]/8 dark:bg-[#70e627]/10',
-    };
-  }
-  if (status === 'Public Release') {
-    return {
-      dot: 'bg-emerald-500',
-      badge: 'text-emerald-700 dark:text-emerald-300 border-emerald-500/30 bg-emerald-500/10',
-    };
-  }
-  return {
-    dot: 'bg-amber-400',
-    badge: 'text-amber-700 dark:text-amber-300 border-amber-500/30 bg-amber-500/10',
+const PROJECT_CATEGORIES = ['Software / App', 'CLI / Tool', 'Mobile App', 'Hardware / Robotics'] as const;
+const BLOG_CATEGORIES = ['Community', 'Engineering', 'Notes'] as const;
+
+const SubmitSection = memo(function SubmitSection({
+  natureBg,
+  onOpenEditor,
+}: {
+  natureBg: string;
+  onOpenEditor: (kind: SubmissionKind, name: string, notes: string) => void;
+}) {
+  const [kind, setKind] = useState<SubmissionKind>('project');
+  const [submitTopic, setSubmitTopic] = useState<string>(PROJECT_CATEGORIES[0]);
+  const [submitTitle, setSubmitTitle] = useState('');
+  const [submitUrl, setSubmitUrl] = useState('');
+  const [submitHandle, setSubmitHandle] = useState('');
+  const [submitNote, setSubmitNote] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const handleKindChange = (next: SubmissionKind) => {
+    setKind(next);
+    setSubmitTopic(next === 'project' ? PROJECT_CATEGORIES[0] : BLOG_CATEGORIES[0]);
   };
-}
+
+  const formatted =
+    kind === 'project'
+      ? formatProjectSubmission({
+          name: submitTitle,
+          tagline: submitNote.split('\n')[0] || submitTitle,
+          category: submitTopic,
+          repoUrl: submitUrl,
+          authorHandle: submitHandle,
+          platforms: [],
+          installCommand: '',
+          summary: submitNote,
+        })
+      : formatBlogSubmission({
+          title: submitTitle,
+          category:
+            submitTopic === 'Engineering' || submitTopic === 'Notes' ? submitTopic : 'Community',
+          authorHandle: submitHandle,
+          projectUrl: submitUrl,
+          tags: '',
+          excerpt: submitNote.split('\n')[0] || submitTitle,
+          content: submitNote,
+          codeSnippet: '',
+        });
+
+  const handleSubmitReview = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!submitTitle.trim()) return;
+    const url = buildGitHubSubmissionUrl(kind, formatted.issueTitle, formatted.body);
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleCopy = () => {
+    if (!submitTitle.trim() && !submitNote.trim()) return;
+    navigator.clipboard.writeText(`${formatted.issueTitle}\n\n${formatted.body}`);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  };
+
+  const mailtoUrl = buildMailtoSubmissionUrl(formatted.emailSubject, formatted.body);
+  const categories = kind === 'project' ? PROJECT_CATEGORIES : BLOG_CATEGORIES;
+
+  return (
+    <section
+      id="submit"
+      className="cred-card rounded-none p-6 sm:p-8 lg:p-10 relative overflow-hidden"
+    >
+      <img
+        src={natureBg}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-bottom [image-rendering:pixelated]"
+      />
+      <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 submit-card-nature-veil" />
+
+      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+        <div className="lg:col-span-5 space-y-5">
+          <img
+            src={assetUrl('/illustrations/submit-isometric.png')}
+            alt="Pixel-art seed crate with code terminal, gear, and sprouts"
+            loading="lazy"
+            decoding="async"
+            className="w-24 h-24 sm:w-28 sm:h-28 object-contain select-none [image-rendering:pixelated]"
+          />
+
+          <div className="space-y-3">
+            <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] px-2.5 py-1 rounded-none border border-[var(--bx-border)] bg-[var(--bx-surface-subtle)] text-[var(--bx-accent)]">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>01 Submit · 02 Review · 03 Publish</span>
+            </div>
+
+            <h2 className="font-pixel-head text-3xl sm:text-4xl font-bold tracking-tight leading-[1.08] text-[var(--bx-text)]">
+              Post a project or blog.
+            </h2>
+
+            <p className="text-sm text-[var(--bx-muted)] leading-relaxed">
+              Share a build you shipped or write an engineering note. Submissions are reviewed by Build x before going live with your @handle.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3 pt-1">
+            <img
+              src={assetUrl('/hero_avatar.png')}
+              alt={BUILDX_META.founderHandle}
+              loading="lazy"
+              decoding="async"
+              className="w-10 h-10 rounded-full object-cover object-top border border-[var(--bx-border)]"
+            />
+            <div className="text-xs">
+              <div className="font-semibold text-[var(--bx-text)]">
+                Reviewed by @{BUILDX_META.founderHandle}
+              </div>
+              <div className="text-xs font-medium text-[var(--bx-muted)]">
+                {BUILDX_META.email}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmitReview} className="lg:col-span-7 space-y-5">
+          {/* Editorial Tab Bar */}
+          <div className="flex items-end justify-between gap-4 border-b border-[var(--bx-border)]">
+            <div className="flex items-center gap-6" role="tablist" aria-label="Submission type">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={kind === 'project'}
+                onClick={() => handleKindChange('project')}
+                className={`relative pb-3 -mb-px inline-flex items-center gap-2 text-xs font-semibold tracking-wide border-b-2 transition-colors cursor-pointer ${
+                  kind === 'project'
+                    ? 'text-[var(--bx-text)] border-[var(--bx-accent)]'
+                    : 'text-[var(--bx-dim)] border-transparent hover:text-[var(--bx-text)]'
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>Post Project</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={kind === 'blog'}
+                onClick={() => handleKindChange('blog')}
+                className={`relative pb-3 -mb-px inline-flex items-center gap-2 text-xs font-semibold tracking-wide border-b-2 transition-colors cursor-pointer ${
+                  kind === 'blog'
+                    ? 'text-[var(--bx-text)] border-[var(--bx-accent)]'
+                    : 'text-[var(--bx-dim)] border-transparent hover:text-[var(--bx-text)]'
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>Post Blog</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onOpenEditor(kind, submitTitle, submitNote)}
+              className="pb-3 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--bx-muted)] hover:text-[var(--bx-accent)] transition-colors cursor-pointer"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Full editor</span>
+            </button>
+          </div>
+
+          {/* Clean Category Chips */}
+          <div>
+            <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--bx-dim)] mb-2">
+              Category
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {categories.map((cat) => {
+                const active = submitTopic === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSubmitTopic(cat)}
+                    className={`font-mono text-[11px] px-3 py-1.5 rounded-none border transition-colors cursor-pointer ${
+                      active
+                        ? 'border-[var(--bx-accent)] bg-[var(--bx-accent-soft)] text-[var(--bx-accent)] font-semibold'
+                        : 'border-[var(--bx-border)] bg-[var(--bx-surface-subtle)] text-[var(--bx-muted)] hover:text-[var(--bx-text)]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--bx-dim)] mb-1.5">
+                {kind === 'project' ? 'Project Name *' : 'Article Title *'}
+              </label>
+              <input
+                type="text"
+                required
+                value={submitTitle}
+                onChange={(e) => setSubmitTitle(e.target.value)}
+                placeholder={
+                  kind === 'project' ? 'e.g. Offline PDF Reader' : 'e.g. How we stream encrypted files'
+                }
+                className="w-full px-3.5 py-2.5 rounded-none bg-[var(--bx-bg)] border border-[var(--bx-border)] text-sm text-[var(--bx-text)] placeholder:text-[var(--bx-dim)] focus:outline-none focus:border-[var(--bx-accent)]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--bx-dim)] mb-1.5">
+                Your @handle
+              </label>
+              <input
+                type="text"
+                value={submitHandle}
+                onChange={(e) => setSubmitHandle(e.target.value)}
+                placeholder="@username"
+                className="w-full px-3.5 py-2.5 rounded-none bg-[var(--bx-bg)] border border-[var(--bx-border)] text-sm text-[var(--bx-text)] placeholder:text-[var(--bx-dim)] focus:outline-none focus:border-[var(--bx-accent)]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--bx-dim)] mb-1.5">
+              {kind === 'project' ? 'Repository or Release URL' : 'Related Project URL (Optional)'}
+            </label>
+            <input
+              type="url"
+              value={submitUrl}
+              onChange={(e) => setSubmitUrl(e.target.value)}
+              placeholder="https://github.com/you/project"
+              className="w-full px-3.5 py-2.5 rounded-none bg-[var(--bx-bg)] border border-[var(--bx-border)] text-sm text-[var(--bx-text)] placeholder:text-[var(--bx-dim)] focus:outline-none focus:border-[var(--bx-accent)]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--bx-dim)] mb-1.5">
+              {kind === 'project' ? 'How does it help? (Summary)' : 'Article notes / Summary'}
+            </label>
+            <textarea
+              rows={3}
+              value={submitNote}
+              onChange={(e) => setSubmitNote(e.target.value)}
+              placeholder={
+                kind === 'project'
+                  ? 'Describe the problem it solves, supported platforms, or install command...'
+                  : 'Share your draft notes, key takeaways, or architecture...'
+              }
+              className="w-full px-3.5 py-2.5 rounded-none bg-[var(--bx-bg)] border border-[var(--bx-border)] text-sm text-[var(--bx-text)] placeholder:text-[var(--bx-dim)] focus:outline-none focus:border-[var(--bx-accent)] resize-none"
+            />
+          </div>
+
+          <div className="pt-1 flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <button
+              type="submit"
+              className="cred-tactile-btn inline-flex items-center justify-center gap-2 px-6 py-3 rounded-none text-xs sm:text-sm font-bold cursor-pointer"
+            >
+              <span>Submit via GitHub</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-center gap-2">
+              <a
+                href={mailtoUrl}
+                className="cred-outline-btn flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-none bg-[var(--bx-surface-subtle)] text-xs font-semibold text-[var(--bx-text)]"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>Email</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="cred-outline-btn flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-none bg-[var(--bx-surface-subtle)] text-xs font-semibold text-[var(--bx-text)] cursor-pointer"
+              >
+                {copied ? (
+                  <Check className="w-3.5 h-3.5 text-[var(--bx-accent)]" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+                <span>{copied ? 'Copied' : 'Copy'}</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+  );
+});
 
 export function App() {
   const { theme, toggleTheme } = useTheme();
@@ -49,10 +336,12 @@ export function App() {
   );
   const [filter, setFilter] = useState<CatalogFilter>('all');
   const [query, setQuery] = useState('');
-  const [activeProduct, setActiveProduct] = useState<BuildXProduct | null>(null);
-  const [submitTopic, setSubmitTopic] = useState('Software / App');
-  const [submitTitle, setSubmitTitle] = useState('');
-  const [submitNote, setSubmitNote] = useState('');
+  const [submitModal, setSubmitModal] = useState<{
+    open: boolean;
+    kind: SubmissionKind;
+    name: string;
+    notes: string;
+  }>({ open: false, kind: 'project', name: '', notes: '' });
 
   useEffect(() => {
     const onPopState = () => setPathname(stripBasePath(window.location.pathname));
@@ -65,16 +354,27 @@ export function App() {
     ? decodeURIComponent(pathname.slice('/blog/'.length).replace(/\/+$/, '')) || null
     : null;
 
-  const navigate = (target: string) => {
+  const productSlug = pathname.startsWith('/x/')
+    ? decodeURIComponent(pathname.slice('/x/'.length).replace(/\/+$/, '')) || null
+    : null;
+  const selectedProduct = productSlug
+    ? BUILDX_PRODUCTS.find((p) => p.id === productSlug) ?? null
+    : null;
+
+  const navigate = useCallback((target: string) => {
     const [rawPath, hash] = target.split('#');
     const nextPath = rawPath || '/';
     const urlTarget = withBasePath(target);
-    if (pathname !== nextPath) {
-      window.history.pushState(null, '', urlTarget);
-      setPathname(nextPath);
-    } else if (hash) {
-      window.history.replaceState(null, '', urlTarget);
-    }
+    setPathname((prev) => {
+      if (prev !== nextPath) {
+        window.history.pushState(null, '', urlTarget);
+        return nextPath;
+      }
+      if (hash) {
+        window.history.replaceState(null, '', urlTarget);
+      }
+      return prev;
+    });
 
     if (hash) {
       window.setTimeout(() => {
@@ -83,7 +383,15 @@ export function App() {
     } else {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-  };
+  }, []);
+
+  const openSubmitEditor = useCallback((kind: SubmissionKind, name: string, notes: string) => {
+    setSubmitModal({ open: true, kind, name, notes });
+  }, []);
+  const closeSubmitEditor = useCallback(
+    () => setSubmitModal((prev) => ({ ...prev, open: false })),
+    []
+  );
 
   const counts = useMemo(
     () => ({
@@ -116,24 +424,32 @@ export function App() {
     });
   }, [filter, query]);
 
-  const handleSubmitIdea = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!submitTitle.trim()) return;
-    const subject = encodeURIComponent(`[Build x ${submitTopic}] ${submitTitle.trim()}`);
-    const body = encodeURIComponent(
-      `Category: ${submitTopic}
-Project / Idea: ${submitTitle.trim()}
-
-Details:
-${submitNote.trim()}`
-    );
-    window.location.href = `mailto:${BUILDX_META.email}?subject=${subject}&body=${body}`;
-  };
+  const natureBg = assetUrl(
+    theme === 'dark' ? '/backgrounds/nature-night.webp' : '/backgrounds/nature-day.webp'
+  );
 
   return (
-    <div className="min-h-screen bg-[var(--bx-bg)] text-[var(--bx-text)] flex flex-col">
+    <div className="min-h-screen bg-[var(--bx-bg)] text-[var(--bx-text)] flex flex-col relative">
+      {!isBlogRoute && !selectedProduct && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-x-0 top-14 sm:h-[380px] md:h-[430px] lg:h-[460px] overflow-hidden"
+        >
+          <div className="relative w-full aspect-[16/11] sm:aspect-auto sm:h-full">
+            <img
+              src={natureBg}
+              alt=""
+              decoding="async"
+              className="w-full h-full object-cover object-top [image-rendering:pixelated]"
+            />
+            <PixelNaturePhysics variant="hero" theme={theme} className="absolute inset-0" />
+            <div className="absolute inset-0 hero-nature-veil" />
+            <PixelMosaicEdge edge="bottom" className="absolute inset-x-0 bottom-0" />
+          </div>
+        </div>
+      )}
       {/* Simple Minimal Navbar */}
-      <header className="sticky top-0 z-30 bg-[var(--bx-bg)]/90 backdrop-blur-md border-b border-[var(--bx-border)]">
+      <header className="sticky top-0 z-30 bg-[var(--bx-bg)]/95 border-b border-[var(--bx-border)]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
           <a
             href={withBasePath('/')}
@@ -143,7 +459,7 @@ ${submitNote.trim()}`
             }}
             className="flex items-center gap-2.5 shrink-0"
           >
-            <img src={assetUrl('/logos/buildx.svg')} alt="Build x" className="w-6 h-6 object-contain" />
+            <img src={assetUrl('/logos/buildx.svg')} alt="Build x" decoding="async" className="w-6 h-6 object-contain" />
             <span className="font-mono font-bold text-base tracking-tight text-[var(--bx-text)]">
               {BUILDX_META.name}
             </span>
@@ -199,34 +515,46 @@ ${submitNote.trim()}`
         </div>
       </header>
 
-      <main id="top" className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-20 space-y-16">
+      <main id="top" className="relative flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-20 space-y-16">
         {isBlogRoute ? (
           <BlogPage postId={blogPostId} onNavigate={navigate} />
+        ) : selectedProduct ? (
+          <ProductDetailPage key={selectedProduct.id} product={selectedProduct} onNavigate={navigate} />
         ) : (
           <>
             {/* Centered Editorial Hero */}
         <section className="text-center max-w-3xl mx-auto pt-4 sm:pt-8 space-y-6">
-          <h1 className="font-pixel-head text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08] text-[var(--bx-text)]">
-            Building x{' '}
-            <span className="text-[var(--bx-accent)]">
-              that helps !!
-            </span>
+          <div className="flex justify-center">
+            <PixelSproutIcon className="w-7 h-7" />
+          </div>
+          <h1 className="font-pixel-head text-[1.95rem] sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08] text-[var(--bx-text)]">
+            Building{' '}
+            <span className="text-[var(--bx-accent)]">x</span>{' '}
+            that helps !!
           </h1>
 
           <p className="text-sm sm:text-base text-[var(--bx-muted)] max-w-xl mx-auto leading-relaxed">
-            Apps, CLI utilities, and open-source hardware builds from Build x—ready to inspect and run.
+            Apps, CLI utilities, and open-source tools from Build x—ready to inspect and run.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3.5 pt-1">
             <a
-              href="#products"
+              href={withBasePath('/#products')}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/#products');
+              }}
               className="cred-tactile-btn inline-flex items-center gap-2 px-6 py-3 rounded-none text-xs sm:text-sm font-bold tracking-tight"
             >
-              <span>Browse projects</span>
+              <span>Browse x</span>
               <ArrowRight className="w-4 h-4" />
             </a>
             <a
-              href="#submit"
+              href={withBasePath('/#submit')}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/#submit');
+              }}
               className="cred-outline-btn inline-flex items-center gap-2 px-5 py-3 rounded-none bg-[var(--bx-surface)] text-xs sm:text-sm font-semibold text-[var(--bx-text)]"
             >
               <span>Submit an idea</span>
@@ -239,11 +567,8 @@ ${submitNote.trim()}`
           <div className="flex flex-col gap-5 border-b border-[var(--bx-border)] pb-5">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--bx-accent)] mb-1">
-                  Projects
-                </div>
                 <h2 className="font-pixel-head text-2xl sm:text-3xl font-bold tracking-tight text-[var(--bx-text)]">
-                  All builds.
+                  All x
                 </h2>
               </div>
 
@@ -270,6 +595,7 @@ ${submitNote.trim()}`
                   { id: 'open-source', label: 'Open Source', count: counts.openSource },
                 ] as const
               ).map((tab) => {
+                if (tab.id !== 'all' && tab.count === 0) return null;
                 const isActive = filter === tab.id;
                 return (
                   <button
@@ -306,94 +632,86 @@ ${submitNote.trim()}`
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {filteredProducts.map((product) => {
-                const statusStyle = getStatusAccent(product.status);
+                const logoSrc = theme === 'dark' && product.logoDark ? product.logoDark : product.logo;
+                const detailHref = withBasePath(`/x/${product.id}`);
                 return (
                   <article
                     key={product.id}
-                    onClick={() => setActiveProduct(product)}
-                    className="group cred-card cred-card-hover rounded-none p-5 flex flex-col justify-between gap-5 cursor-pointer"
+                    onClick={() => navigate(`/x/${product.id}`)}
+                    className="group cred-card cred-card-hover rounded-none p-5 sm:p-6 flex flex-col justify-between gap-6 cursor-pointer"
                   >
                     <div className="space-y-4">
-                      {/* Top Header Bar */}
+                      {/* Header: Icon + Name + Quiet Mono Spec + Plain Status */}
                       <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-12 h-12 rounded-none overflow-hidden bg-white dark:bg-black border border-[var(--bx-border)] flex items-center justify-center p-1.5 shrink-0 group-hover:border-[var(--bx-accent)] transition-colors">
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <div className="w-11 h-11 rounded-none overflow-hidden bg-white dark:bg-black border border-[var(--bx-border)] flex items-center justify-center p-1.5 shrink-0">
                             <img
-                              src={assetUrl(product.logo)}
+                              src={assetUrl(logoSrc)}
                               alt={product.name}
                               loading="lazy"
+                              decoding="async"
                               className="w-full h-full object-contain"
                             />
                           </div>
                           <div className="min-w-0">
-                            <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--bx-dim)] flex items-center gap-1">
-                              {product.category === 'hardware' ? (
-                                <Cpu className="w-3 h-3 text-[var(--bx-accent)] shrink-0" />
-                              ) : (
-                                <Layers className="w-3 h-3 text-[var(--bx-accent)] shrink-0" />
-                              )}
-                              <span className="truncate">{product.badge}</span>
-                            </div>
-                            <h3 className="text-lg font-bold tracking-tight text-[var(--bx-text)] truncate mt-0.5">
+                            <h3 className="text-lg font-bold tracking-tight text-[var(--bx-text)] truncate">
                               {product.name}
                             </h3>
+                            <p className="font-mono text-[11px] text-[var(--bx-dim)] truncate">
+                              {product.cardMeta}
+                            </p>
                           </div>
                         </div>
 
-                        <span
-                          className={`inline-flex items-center gap-1.5 font-mono text-[10px] tracking-wide font-medium px-2 py-1 rounded-none border shrink-0 ${statusStyle.badge}`}
-                        >
-                          <span className={`w-1.5 h-1.5 rounded-full ${statusStyle.dot}`} />
+                        <span className="font-mono text-[11px] text-[var(--bx-accent)] font-medium shrink-0">
                           {product.status}
                         </span>
                       </div>
 
                       <div className="space-y-1.5">
-                        <p className="text-xs font-semibold text-[var(--bx-text)]">
+                        <p className="text-sm font-medium text-[var(--bx-text)]">
                           {product.tagline}
                         </p>
                         <p className="text-xs text-[var(--bx-muted)] leading-relaxed line-clamp-3">
                           {product.description}
                         </p>
                       </div>
-
-                      <div className="flex flex-wrap gap-1.5">
-                        {product.tags.slice(0, 3).map((tag) => (
-                          <span
-                            key={tag}
-                            className="font-mono text-[10px] px-2 py-0.5 rounded-none bg-[var(--bx-surface-subtle)] border border-[var(--bx-border)] text-[var(--bx-dim)]"
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
                     </div>
 
-                    {/* Sharp Footer Action */}
-                    <div className="pt-3.5 border-t border-[var(--bx-border)] flex items-center justify-between gap-3">
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--bx-accent)] group-hover:translate-x-0.5 transition-transform">
-                        <span>Details</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </span>
+                    {/* Clean Footer Strip */}
+                    <div className="pt-3.5 border-t border-[var(--bx-border)] flex items-center justify-between gap-3 text-xs">
+                      <code className="font-mono text-[11px] text-[var(--bx-muted)] truncate">
+                        {product.cardCommand}
+                      </code>
 
-                      {product.repoUrl ? (
+                      <div className="flex items-center gap-3 shrink-0">
+                        {product.repoUrl && (
+                          <a
+                            href={product.repoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--bx-muted)] hover:text-[var(--bx-text)] transition-colors"
+                          >
+                            <span>{product.actionLabel}</span>
+                            <ArrowUpRight className="w-3 h-3" />
+                          </a>
+                        )}
                         <a
-                          href={product.repoUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-none bg-[var(--bx-surface-subtle)] hover:bg-[#70e627] hover:text-black hover:border-[#70e627] border border-[var(--bx-border)] text-xs font-semibold text-[var(--bx-text)] transition-colors"
+                          href={detailHref}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            navigate(`/x/${product.id}`);
+                          }}
+                          className="inline-flex items-center gap-1 font-semibold text-[var(--bx-text)] group-hover:text-[var(--bx-accent)] transition-colors"
                         >
-                          <span>{product.actionLabel}</span>
-                          <ArrowUpRight className="w-3.5 h-3.5" />
+                          <span>Specs</span>
+                          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                         </a>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-none bg-[var(--bx-surface-subtle)] border border-[var(--bx-border)] text-xs font-semibold text-[var(--bx-muted)]">
-                          {product.actionLabel}
-                        </span>
-                      )}
+                      </div>
                     </div>
                   </article>
                 );
@@ -402,101 +720,85 @@ ${submitNote.trim()}`
           )}
         </section>
 
-        {/* CRED-Style High-Contrast Spotlight Submit Card */}
-        <section
-          id="submit"
-          className="rounded-none bg-[var(--bx-spotlight-bg)] text-[var(--bx-spotlight-text)] border border-[var(--bx-spotlight-border)] p-6 sm:p-8 lg:p-10 shadow-xl"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-5 space-y-4">
-              <img
-                src={assetUrl('/illustrations/submit-isometric.png')}
-                alt="Isometric build crate with code and hardware gear"
-                className="w-20 h-20 sm:w-24 sm:h-24 object-contain select-none"
-              />
-              <h2 className="font-pixel-head text-3xl sm:text-4xl font-bold tracking-tight leading-[1.08]">
-                Have a project or idea?
-              </h2>
-              <p className="text-sm text-[var(--bx-spotlight-muted)] leading-relaxed">
-                Share a software tool or hardware build you made, or suggest something useful to build.
-              </p>
-              <div className="flex items-center gap-3 pt-2">
-                <img
-                  src={assetUrl('/hero_avatar.png')}
-                  alt={BUILDX_META.founderHandle}
-                  className="w-10 h-10 rounded-full object-cover object-top border border-[var(--bx-spotlight-border)]"
-                />
-                <div className="text-xs">
-                  <div className="font-semibold">Maintained by @{BUILDX_META.founderHandle}</div>
-                  <div className="text-xs font-medium text-[var(--bx-spotlight-muted)]">
-                    {BUILDX_META.email}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <form onSubmit={handleSubmitIdea} className="lg:col-span-7 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--bx-spotlight-muted)] mb-1.5">
-                    Category
-                  </label>
-                  <select
-                    value={submitTopic}
-                    onChange={(e) => setSubmitTopic(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-none bg-[var(--bx-spotlight-surface)] border border-[var(--bx-spotlight-border)] text-sm text-[var(--bx-spotlight-text)] focus:outline-none focus:border-[#47c832]"
-                  >
-                    <option value="Software / App">Software / App</option>
-                    <option value="Hardware / Robotics">Hardware / Robotics</option>
-                    <option value="CLI / Tool">CLI / Tool</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--bx-spotlight-muted)] mb-1.5">
-                    Project or Idea Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={submitTitle}
-                    onChange={(e) => setSubmitTitle(e.target.value)}
-                    placeholder="e.g. Offline PDF Reader"
-                    className="w-full px-3.5 py-2.5 rounded-none bg-[var(--bx-spotlight-surface)] border border-[var(--bx-spotlight-border)] text-sm text-[var(--bx-spotlight-text)] placeholder:text-[var(--bx-spotlight-muted)]/60 focus:outline-none focus:border-[#47c832]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--bx-spotlight-muted)] mb-1.5">
-                  How does it help? (Link or short summary)
-                </label>
-                <textarea
-                  rows={3}
-                  value={submitNote}
-                  onChange={(e) => setSubmitNote(e.target.value)}
-                  placeholder="Share repo/demo link or describe the problem it solves..."
-                  className="w-full px-3.5 py-2.5 rounded-none bg-[var(--bx-spotlight-surface)] border border-[var(--bx-spotlight-border)] text-sm text-[var(--bx-spotlight-text)] placeholder:text-[var(--bx-spotlight-muted)]/60 focus:outline-none focus:border-[#47c832] resize-none"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="cred-tactile-btn inline-flex items-center justify-center gap-2 px-6 py-3 rounded-none text-xs sm:text-sm font-bold cursor-pointer"
-              >
-                <Send className="w-4 h-4" />
-                <span>Send to Build x</span>
-              </button>
-            </form>
-          </div>
-        </section>
+        <SubmitSection natureBg={natureBg} onOpenEditor={openSubmitEditor} />
           </>
         )}
       </main>
 
-      <PixelWordmarkFooter />
+      <footer className="relative overflow-hidden bg-[var(--bx-bg)]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-x-0 bottom-0 h-[250px] sm:inset-0 sm:h-full"
+        >
+          <img
+            src={natureBg}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="w-full h-full object-cover object-bottom [image-rendering:pixelated]"
+          />
+          <PixelNaturePhysics variant="footer" theme={theme} className="absolute inset-0" />
+        </div>
+        <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 footer-nature-veil" />
+        <PixelMosaicEdge edge="top" className="relative z-10" />
 
-      <ProductModal product={activeProduct} onClose={() => setActiveProduct(null)} />
+        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-2 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-none bg-white/85 dark:bg-black/75 border border-black/10 dark:border-white/15 text-[var(--bx-muted)]">
+            <span className="font-mono font-semibold text-[var(--bx-text)]">{BUILDX_META.name}</span>
+            <span aria-hidden="true" className="text-[var(--bx-dim)]">·</span>
+            <span>{BUILDX_META.tagline}</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <a
+              href={BUILDX_META.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Build x on GitHub"
+              className="p-2 rounded-none bg-white/85 dark:bg-black/75 border border-black/10 dark:border-white/15 text-[var(--bx-text)] hover:text-[var(--bx-accent)] hover:border-[var(--bx-accent)] transition-colors"
+            >
+              <GithubIcon className="w-4 h-4" />
+            </a>
+            <a
+              href={BUILDX_META.twitterUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Build x on X"
+              className="p-2 rounded-none bg-white/85 dark:bg-black/75 border border-black/10 dark:border-white/15 text-[var(--bx-text)] hover:text-[var(--bx-accent)] hover:border-[var(--bx-accent)] transition-colors"
+            >
+              <TwitterIcon className="w-4 h-4" />
+            </a>
+            <a
+              href={BUILDX_META.linkedinUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Build x on LinkedIn"
+              className="p-2 rounded-none bg-white/85 dark:bg-black/75 border border-black/10 dark:border-white/15 text-[var(--bx-text)] hover:text-[var(--bx-accent)] hover:border-[var(--bx-accent)] transition-colors"
+            >
+              <LinkedinIcon className="w-4 h-4" />
+            </a>
+            <a
+              href={`mailto:${BUILDX_META.email}`}
+              aria-label="Email Build x"
+              className="p-2 rounded-none bg-white/85 dark:bg-black/75 border border-black/10 dark:border-white/15 text-[var(--bx-text)] hover:text-[var(--bx-accent)] hover:border-[var(--bx-accent)] transition-colors"
+            >
+              <Mail className="w-4 h-4" />
+            </a>
+          </div>
+        </div>
+
+        <div className="relative z-10">
+          <PixelWordmarkFooter />
+        </div>
+      </footer>
+
+      <SubmissionModal
+        open={submitModal.open}
+        initialKind={submitModal.kind}
+        initialName={submitModal.name}
+        initialNotes={submitModal.notes}
+        onClose={closeSubmitEditor}
+      />
     </div>
   );
 }

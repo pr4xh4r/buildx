@@ -8,11 +8,57 @@ interface PixelCell {
   hoverEnergy: number;
 }
 
+const ENERGY_BUCKETS = 14;
+const FRAME_INTERVAL_MS = 42; // ~24fps keeps ambient shimmer smooth with minimal CPU
+
+interface PaletteCache {
+  baseStyle: string;
+  bucketStyles: string[];
+}
+
+function buildPaletteCache(): PaletteCache {
+  const isDark = document.documentElement.classList.contains('dark');
+  const base = isDark ? [255, 255, 255, 0.14] : [255, 255, 255, 0.34];
+  const mid = isDark ? [71, 200, 50] : [220, 255, 210];
+  const bright = isDark ? [112, 230, 39] : [245, 255, 240];
+  const peak = isDark ? [168, 255, 102] : [255, 255, 255];
+
+  const bucketStyles: string[] = new Array(ENERGY_BUCKETS + 1);
+  bucketStyles[0] = `rgba(${base[0]},${base[1]},${base[2]},${base[3]})`;
+
+  for (let b = 1; b <= ENERGY_BUCKETS; b++) {
+    const energy = b / ENERGY_BUCKETS;
+    let r = mid[0];
+    let g = mid[1];
+    let bl = mid[2];
+
+    if (energy > 0.72) {
+      const k = (energy - 0.72) / 0.28;
+      r = Math.round(bright[0] + (peak[0] - bright[0]) * k);
+      g = Math.round(bright[1] + (peak[1] - bright[1]) * k);
+      bl = Math.round(bright[2] + (peak[2] - bright[2]) * k);
+    } else if (energy > 0.3) {
+      const k = (energy - 0.3) / 0.42;
+      r = Math.round(mid[0] + (bright[0] - mid[0]) * k);
+      g = Math.round(mid[1] + (bright[1] - mid[1]) * k);
+      bl = Math.round(mid[2] + (bright[2] - mid[2]) * k);
+    }
+
+    const alpha = isDark ? 0.22 + energy * 0.74 : 0.42 + energy * 0.52;
+    bucketStyles[b] = `rgba(${r},${g},${bl},${alpha.toFixed(2)})`;
+  }
+
+  return {
+    baseStyle: bucketStyles[0],
+    bucketStyles,
+  };
+}
+
 /**
  * Animated blinking green pixel-matrix `Build x` wordmark footer,
- * synced with portfolio & build-x.
+ * batched by quantized energy bucket to avoid per-cell fillStyle overhead.
  */
-export const PixelWordmarkFooter: React.FC = () => {
+export const PixelWordmarkFooter: React.FC = React.memo(() => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -20,36 +66,33 @@ export const PixelWordmarkFooter: React.FC = () => {
     const container = containerRef.current;
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return;
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let rafId = 0;
     let isVisible = true;
+    let isPageVisible = !document.hidden;
     let cells: PixelCell[] = [];
     let cellSize = 8;
+    let drawSize = 6;
     let width = 0;
     let height = 0;
     let pointerX = -9999;
     let pointerY = -9999;
     let pointerActive = false;
+    let hasHoverEnergy = false;
+    let palette = buildPaletteCache();
 
-    const getPalette = () => {
-      const isDark = document.documentElement.classList.contains('dark');
-      return {
-        isDark,
-        base: isDark ? [255, 255, 255, 0.065] : [14, 19, 14, 0.075],
-        mid: isDark ? [30, 160, 18] : [21, 128, 36],
-        bright: isDark ? [112, 230, 39] : [30, 160, 18],
-        peak: isDark ? [168, 255, 102] : [71, 200, 50],
-      };
-    };
-
-    let palette = getPalette();
+    // Pre-allocated bucket arrays reused across frames to prevent GC pressure.
+    const buckets: PixelCell[][] = Array.from({ length: ENERGY_BUCKETS + 1 }, () => []);
 
     const buildWordmarkGrid = () => {
       const rect = container.getBoundingClientRect();
-      width = Math.max(300, Math.floor(rect.width));
+      const nextWidth = Math.max(300, Math.floor(rect.width));
+      if (nextWidth === width && cells.length > 0) return;
+
+      width = nextWidth;
       height = Math.max(84, Math.min(240, Math.floor(width * 0.215)));
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -58,9 +101,11 @@ export const PixelWordmarkFooter: React.FC = () => {
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = false;
 
-      cellSize = Math.max(4, Math.min(7, Math.round(width / 160)));
-      const gap = Math.max(1.0, cellSize * 0.18);
+      cellSize = Math.max(5, Math.min(8, Math.round(width / 145)));
+      const gap = Math.max(1, Math.round(cellSize * 0.18));
+      drawSize = Math.max(2, cellSize - gap);
 
       const off = document.createElement('canvas');
       off.width = width;
@@ -78,16 +123,17 @@ export const PixelWordmarkFooter: React.FC = () => {
 
       const img = octx.getImageData(0, 0, width, height).data;
       const nextCells: PixelCell[] = [];
+      const halfGap = Math.round(gap * 0.5);
 
       for (let py = 0; py < height - cellSize + 1; py += cellSize) {
+        const sy = Math.min(height - 1, Math.floor(py + cellSize * 0.5));
+        const rowOffset = sy * width;
         for (let px = 0; px < width - cellSize + 1; px += cellSize) {
           const sx = Math.min(width - 1, Math.floor(px + cellSize * 0.5));
-          const sy = Math.min(height - 1, Math.floor(py + cellSize * 0.5));
-          const alpha = img[(sy * width + sx) * 4 + 3];
-          if (alpha > 115) {
+          if (img[(rowOffset + sx) * 4 + 3] > 115) {
             nextCells.push({
-              x: px + gap * 0.5,
-              y: py + gap * 0.5,
+              x: px + halfGap,
+              y: py + halfGap,
               phase: (px * 0.037 + py * 0.053) % (Math.PI * 2),
               spark: Math.random(),
               hoverEnergy: 0,
@@ -101,61 +147,91 @@ export const PixelWordmarkFooter: React.FC = () => {
 
     const drawFrame = (nowMs: number) => {
       ctx.clearRect(0, 0, width, height);
+
+      if (prefersReducedMotion) {
+        ctx.fillStyle = palette.baseStyle;
+        for (let i = 0; i < cells.length; i++) {
+          if ((i * 17) % 11 !== 0) {
+            ctx.fillRect(cells[i].x, cells[i].y, drawSize, drawSize);
+          }
+        }
+        ctx.fillStyle = palette.bucketStyles[Math.round(ENERGY_BUCKETS * 0.55)];
+        for (let i = 0; i < cells.length; i += 11) {
+          ctx.fillRect(cells[i].x, cells[i].y, drawSize, drawSize);
+        }
+        return;
+      }
+
       const t = nowMs * 0.001;
-      const drawSize = Math.max(2, cellSize - Math.max(1.1, cellSize * 0.18));
       const hoverRadius = Math.max(75, width * 0.095);
+      const hoverRadiusSq = hoverRadius * hoverRadius;
+      const checkHover = pointerActive || hasHoverEnergy;
+      let nextHasHoverEnergy = false;
+
+      for (let b = 0; b <= ENERGY_BUCKETS; b++) {
+        buckets[b].length = 0;
+      }
 
       for (let i = 0; i < cells.length; i++) {
         const c = cells[i];
-
-        if (prefersReducedMotion) {
-          const staticGreen = (i * 17) % 11 === 0;
-          ctx.fillStyle = staticGreen
-            ? `rgba(${palette.bright[0]}, ${palette.bright[1]}, ${palette.bright[2]}, 0.45)`
-            : `rgba(${palette.base[0]}, ${palette.base[1]}, ${palette.base[2]}, ${palette.base[3]})`;
-          ctx.fillRect(c.x, c.y, drawSize, drawSize);
-          continue;
-        }
-
         const speed = 1.6 + c.spark * 2.4;
         const blinkWave = Math.sin(t * speed + c.phase * 3.1 + c.spark * 6.283);
-        const shimmer = blinkWave > 0.35 ? Math.pow((blinkWave - 0.35) / 0.65, 1.35) : 0;
+        let shimmer = 0;
+        if (blinkWave > 0.35) {
+          const norm = (blinkWave - 0.35) / 0.65;
+          shimmer = norm * (0.65 + 0.35 * norm);
+        }
 
-        if (pointerActive) {
-          const dx = c.x - pointerX;
-          const dy = c.y - pointerY;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < hoverRadius) {
-            c.hoverEnergy = Math.max(c.hoverEnergy, 1 - dist / hoverRadius);
+        if (checkHover) {
+          if (pointerActive) {
+            const dx = c.x - pointerX;
+            const dy = c.y - pointerY;
+            if (
+              dx > -hoverRadius &&
+              dx < hoverRadius &&
+              dy > -hoverRadius &&
+              dy < hoverRadius
+            ) {
+              const distSq = dx * dx + dy * dy;
+              if (distSq < hoverRadiusSq) {
+                const hover = 1 - Math.sqrt(distSq) / hoverRadius;
+                if (hover > c.hoverEnergy) c.hoverEnergy = hover;
+              }
+            }
+          }
+          c.hoverEnergy *= 0.9;
+          if (c.hoverEnergy < 0.01) {
+            c.hoverEnergy = 0;
+          } else {
+            nextHasHoverEnergy = true;
           }
         }
-        c.hoverEnergy *= 0.92;
 
         const energy = Math.min(1, Math.max(shimmer * 0.92, c.hoverEnergy));
+        const bucketIdx = energy < 0.04 ? 0 : Math.min(ENERGY_BUCKETS, Math.ceil(energy * ENERGY_BUCKETS));
+        buckets[bucketIdx].push(c);
+      }
 
-        if (energy < 0.04) {
-          ctx.fillStyle = `rgba(${palette.base[0]}, ${palette.base[1]}, ${palette.base[2]}, ${palette.base[3]})`;
+      hasHoverEnergy = nextHasHoverEnergy;
+
+      const baseBucket = buckets[0];
+      if (baseBucket.length > 0) {
+        ctx.fillStyle = palette.baseStyle;
+        for (let i = 0; i < baseBucket.length; i++) {
+          const c = baseBucket[i];
           ctx.fillRect(c.x, c.y, drawSize, drawSize);
-        } else {
-          let r = palette.mid[0];
-          let g = palette.mid[1];
-          let b = palette.mid[2];
-          if (energy > 0.72) {
-            const k = (energy - 0.72) / 0.28;
-            r = Math.round(palette.bright[0] + (palette.peak[0] - palette.bright[0]) * k);
-            g = Math.round(palette.bright[1] + (palette.peak[1] - palette.bright[1]) * k);
-            b = Math.round(palette.bright[2] + (palette.peak[2] - palette.bright[2]) * k);
-          } else if (energy > 0.3) {
-            const k = (energy - 0.3) / 0.42;
-            r = Math.round(palette.mid[0] + (palette.bright[0] - palette.mid[0]) * k);
-            g = Math.round(palette.mid[1] + (palette.bright[1] - palette.mid[1]) * k);
-            b = Math.round(palette.mid[2] + (palette.bright[2] - palette.mid[2]) * k);
-          }
+        }
+      }
 
-          const alpha = palette.isDark ? 0.14 + energy * 0.82 : 0.16 + energy * 0.72;
-          const pop = drawSize * (0.86 + energy * 0.18);
-          const offset = (drawSize - pop) * 0.5;
-          ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+      for (let b = 1; b <= ENERGY_BUCKETS; b++) {
+        const list = buckets[b];
+        if (list.length === 0) continue;
+        const energy = b / ENERGY_BUCKETS;
+        const pop = Math.round(drawSize * (0.86 + energy * 0.18));
+        const offset = Math.round((drawSize - pop) * 0.5);
+        ctx.fillStyle = palette.bucketStyles[b];
+        for (let i = 0; i < list.length; i++) {
+          const c = list[i];
           ctx.fillRect(c.x + offset, c.y + offset, pop, pop);
         }
       }
@@ -164,11 +240,11 @@ export const PixelWordmarkFooter: React.FC = () => {
     let lastFrameTime = 0;
 
     const tick = (now: number) => {
-      if (!isVisible) {
+      if (!isVisible || !isPageVisible) {
         rafId = 0;
         return;
       }
-      if (now - lastFrameTime >= 32) {
+      if (now - lastFrameTime >= FRAME_INTERVAL_MS) {
         lastFrameTime = now;
         drawFrame(now);
       }
@@ -180,7 +256,7 @@ export const PixelWordmarkFooter: React.FC = () => {
     };
 
     const startLoop = () => {
-      if (!rafId && isVisible) {
+      if (!rafId && isVisible && isPageVisible && !prefersReducedMotion) {
         rafId = requestAnimationFrame(tick);
       }
     };
@@ -196,13 +272,34 @@ export const PixelWordmarkFooter: React.FC = () => {
       pointerActive = false;
     };
 
-    const onResize = () => {
-      buildWordmarkGrid();
-      drawFrame(performance.now());
+    let resizeTimer: number | undefined;
+    const scheduleResize = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        const prevWidth = width;
+        buildWordmarkGrid();
+        if (width !== prevWidth) {
+          drawFrame(performance.now());
+        }
+      }, 150);
+    };
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => scheduleResize())
+        : null;
+    resizeObserver?.observe(container);
+
+    const onVisibilityChange = () => {
+      isPageVisible = !document.hidden;
+      if (isPageVisible && isVisible) {
+        lastFrameTime = 0;
+        startLoop();
+      }
     };
 
     const themeObserver = new MutationObserver(() => {
-      palette = getPalette();
+      palette = buildPaletteCache();
       drawFrame(performance.now());
     });
     themeObserver.observe(document.documentElement, {
@@ -233,23 +330,31 @@ export const PixelWordmarkFooter: React.FC = () => {
       init();
     }
 
-    window.addEventListener('resize', onResize, { passive: true });
+    if (!resizeObserver) {
+      window.addEventListener('resize', scheduleResize, { passive: true });
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange);
     container.addEventListener('pointermove', onPointerMove, { passive: true });
     container.addEventListener('pointerleave', onPointerLeave);
 
     return () => {
       disposed = true;
+      window.clearTimeout(resizeTimer);
       if (rafId) cancelAnimationFrame(rafId);
       themeObserver.disconnect();
       visObserver.disconnect();
-      window.removeEventListener('resize', onResize);
+      resizeObserver?.disconnect();
+      if (!resizeObserver) {
+        window.removeEventListener('resize', scheduleResize);
+      }
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       container.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerleave', onPointerLeave);
     };
   }, []);
 
   return (
-    <div className="w-full border-t border-[var(--bx-border)] bg-[var(--bx-surface)] pt-3 pb-0 overflow-hidden text-center">
+    <div className="w-full pt-2 pb-0 overflow-hidden text-center">
       <div
         ref={containerRef}
         aria-label="Build x"
@@ -259,4 +364,6 @@ export const PixelWordmarkFooter: React.FC = () => {
       </div>
     </div>
   );
-};
+});
+
+PixelWordmarkFooter.displayName = 'PixelWordmarkFooter';

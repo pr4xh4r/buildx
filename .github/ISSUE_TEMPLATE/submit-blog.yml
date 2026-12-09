@@ -1,0 +1,62 @@
+name: Submit a Blog Post for Build x Review
+description: Share an engineering writeup or project build log for the Build x blog.
+title: "[Blog] "
+labels: ["submission", "blog", "pending-review"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for writing for **Build x**! Submissions are reviewed before going live in the Community / Engineering blog.
+  - type: input
+    id: post_title
+    attributes:
+      label: Article Title
+      placeholder: e.g. How we built a zero-dependency CLI switcher
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Community
+        - Engineering
+        - Notes
+    validations:
+      required: true
+  - type: input
+    id: author_handle
+    attributes:
+      label: Author Handle
+      placeholder: "@username"
+    validations:
+      required: true
+  - type: input
+    id: project_url
+    attributes:
+      label: Related Project / Repo URL (Optional)
+      placeholder: https://github.com/username/project
+  - type: input
+    id: tags
+    attributes:
+      label: Tags (comma-separated)
+      placeholder: e.g. Rust, CLI, Networking
+  - type: textarea
+    id: excerpt
+    attributes:
+      label: Short Excerpt
+      placeholder: 1-2 sentence summary shown on the blog card
+    validations:
+      required: true
+  - type: textarea
+    id: content
+    attributes:
+      label: Article Body / Build Notes
+      placeholder: Share the problem, architecture, and lessons learned...
+    validations:
+      required: true
+  - type: textarea
+    id: code_snippet
+    attributes:
+      label: Optional Code / Command Snippet
+      placeholder: Label and snippet if relevant

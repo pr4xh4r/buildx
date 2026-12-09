@@ -1,0 +1,63 @@
+name: Submit a Project for Build x Review
+description: Propose a software tool, CLI utility, or app to be reviewed and listed on Build x.
+title: "[Project] "
+labels: ["submission", "project", "pending-review"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for submitting a build to **Build x**! All community submissions are reviewed before being published on the site.
+  - type: input
+    id: project_name
+    attributes:
+      label: Project Name
+      placeholder: e.g. Offline PDF Reader
+    validations:
+      required: true
+  - type: input
+    id: tagline
+    attributes:
+      label: One-line Tagline
+      placeholder: Short summary of what your project does
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Software / App
+        - CLI / Tool
+        - Mobile App
+        - Hardware / Robotics
+    validations:
+      required: true
+  - type: input
+    id: repo_url
+    attributes:
+      label: Repository or Release URL
+      placeholder: https://github.com/username/project
+    validations:
+      required: true
+  - type: input
+    id: platforms
+    attributes:
+      label: Supported Platforms
+      placeholder: e.g. Linux, macOS, Windows, Android
+  - type: input
+    id: install_command
+    attributes:
+      label: Install / Quick Command (Optional)
+      placeholder: e.g. git clone ... && ./install.sh
+  - type: input
+    id: author_handle
+    attributes:
+      label: Your GitHub / Social Handle
+      placeholder: "@username"
+  - type: textarea
+    id: summary
+    attributes:
+      label: How does it help? (Description & Key Highlights)
+      placeholder: Describe the problem it solves and key highlights...
+    validations:
+      required: true
