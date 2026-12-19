@@ -6,6 +6,7 @@ import {
   type BuildXProduct,
 } from '../data/productsData';
 import { useTheme } from '../context/theme';
+import { SegmentedControl } from '../components/SegmentedControl';
 import { assetUrl, withBasePath } from '../utils/assetUrl';
 
 interface ProductDetailPageProps {
@@ -111,7 +112,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, o
       <header className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="flex items-center gap-4 min-w-0">
-            <div className="w-14 h-14 rounded-2xl overflow-hidden bg-white dark:bg-black border border-[var(--bx-border)] flex items-center justify-center p-2 shrink-0 shadow-xs">
+            <div
+              className="w-14 h-14 rounded-2xl overflow-hidden bg-white dark:bg-black border border-[var(--bx-border)] flex items-center justify-center p-2 shrink-0 shadow-xs"
+              style={{ viewTransitionName: `product-logo-${product.id}` }}
+            >
               <img
                 src={assetUrl(logoSrc)}
                 alt={product.name}
@@ -121,7 +125,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, o
             </div>
 
             <div className="min-w-0 space-y-0.5">
-              <h1 className="font-pixel-head text-2xl sm:text-3xl font-extrabold tracking-[-0.03em] text-[var(--bx-text)]">
+              <h1
+                className="font-pixel-head text-2xl sm:text-3xl font-extrabold tracking-[-0.03em] text-[var(--bx-text)]"
+                style={{ viewTransitionName: `product-title-${product.id}` }}
+              >
                 {product.name}
               </h1>
               <p className="text-sm text-[var(--bx-muted)]">
@@ -154,35 +161,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, o
         </div>
 
         {/* Simple / Technical Switch */}
-        <div role="tablist" aria-label="View mode" className="ios-segmented inline-flex items-center gap-0.5">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={isSimple}
-            onClick={() => setViewMode('simple')}
-            className={`ios-segmented-item px-4 py-1.5 text-xs font-semibold cursor-pointer ${
-              isSimple
-                ? 'ios-segmented-active'
-                : 'text-[var(--bx-muted)] hover:text-[var(--bx-text)]'
-            }`}
-          >
-            Simple
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!isSimple}
-            onClick={() => setViewMode('technical')}
-            className={`ios-segmented-item px-4 py-1.5 text-xs font-semibold cursor-pointer ${
-              !isSimple
-                ? 'ios-segmented-active'
-                : 'text-[var(--bx-muted)] hover:text-[var(--bx-text)]'
-            }`}
-          >
-            Technical
-          </button>
-        </div>
+        <SegmentedControl<DetailViewMode>
+          ariaLabel="View mode"
+          value={viewMode}
+          onChange={setViewMode}
+          options={[
+            { id: 'simple', label: 'Simple' },
+            { id: 'technical', label: 'Technical' },
+          ]}
+        />
       </header>
 
       {/* Plain Intro */}
@@ -198,34 +185,19 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, o
               Install
             </h2>
             {installOptions && installOptions.length > 0 && (
-              <div
-                role="tablist"
-                aria-label="Operating system"
-                className="ios-segmented inline-flex items-center gap-0.5"
-              >
-                {installOptions.map((item, idx) => {
-                  const isActive = idx === Math.min(activeOsIdx, installOptions.length - 1);
-                  return (
-                    <button
-                      key={item.os}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      onClick={() => {
-                        setActiveOsIdx(idx);
-                        setCopiedCmd(false);
-                      }}
-                      className={`ios-segmented-item px-3 py-1 text-xs font-semibold cursor-pointer ${
-                        isActive
-                          ? 'ios-segmented-active'
-                          : 'text-[var(--bx-muted)] hover:text-[var(--bx-text)]'
-                      }`}
-                    >
-                      {item.os}
-                    </button>
-                  );
-                })}
-              </div>
+              <SegmentedControl<string>
+                ariaLabel="Operating system"
+                size="sm"
+                value={installOptions[Math.min(activeOsIdx, installOptions.length - 1)].os}
+                onChange={(os) => {
+                  const nextIdx = installOptions.findIndex((i) => i.os === os);
+                  if (nextIdx >= 0) {
+                    setActiveOsIdx(nextIdx);
+                    setCopiedCmd(false);
+                  }
+                }}
+                options={installOptions.map((item) => ({ id: item.os, label: item.os }))}
+              />
             )}
           </div>
 

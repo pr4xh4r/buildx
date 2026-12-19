@@ -6,7 +6,6 @@ import {
   FileText,
   Layers,
   Mail,
-  ShieldCheck,
   X,
 } from 'lucide-react';
 import {
@@ -27,7 +26,7 @@ interface SubmissionModalProps {
 
 const PLATFORM_OPTIONS = ['Linux', 'macOS', 'Windows', 'Android', 'iOS', 'Web'] as const;
 const PROJECT_CATEGORIES = ['Software / App', 'CLI / Tool', 'Mobile App', 'Hardware / Robotics'] as const;
-const BLOG_CATEGORIES = ['Community', 'Engineering', 'Notes'] as const;
+const BLOG_CATEGORIES = ['Community', 'Engineering', 'Blog'] as const;
 
 const INPUT_CLASS =
   'w-full px-3.5 py-2.5 rounded-xl bg-[var(--bx-surface-subtle)] border border-transparent text-sm text-[var(--bx-text)] placeholder:text-[var(--bx-dim)] focus:outline-none focus:bg-[var(--bx-surface-elevated)] focus:border-[var(--bx-border-strong)] transition-colors';
@@ -52,7 +51,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = React.memo(
 
     // Blog fields
     const [blogTitle, setBlogTitle] = useState('');
-    const [blogCategory, setBlogCategory] = useState<'Community' | 'Engineering' | 'Notes'>('Community');
+    const [blogCategory, setBlogCategory] = useState<'Community' | 'Engineering' | 'Blog'>('Community');
     const [blogAuthor, setBlogAuthor] = useState('');
     const [blogProjectUrl, setBlogProjectUrl] = useState('');
     const [blogTags, setBlogTags] = useState('');
@@ -134,16 +133,12 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = React.memo(
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="cred-card animate-sheet-in w-full sm:max-w-2xl rounded-t-2xl sm:rounded-2xl p-6 sm:p-7 space-y-5 max-h-[90vh] overflow-y-auto shadow-2xl"
+          className="cred-card animate-sheet-in w-full sm:max-w-2xl rounded-t-2xl sm:rounded-2xl p-6 sm:p-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-5 max-h-[90dvh] overflow-y-auto overscroll-contain shadow-2xl"
         >
           <div className="sm:hidden w-10 h-1 rounded-full bg-[var(--bx-border-strong)] mx-auto -mt-2 mb-2" />
 
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] px-2.5 py-1 rounded-lg bg-[var(--bx-accent-soft)] text-[var(--bx-accent)]">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Reviewed by Build x before publishing</span>
-              </div>
               <h2 className="font-pixel-head text-2xl sm:text-3xl font-bold tracking-tight text-[var(--bx-text)]">
                 {kind === 'project' ? 'Submit a project.' : 'Submit a blog post.'}
               </h2>

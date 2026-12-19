@@ -127,6 +127,10 @@
   animation: contribWave 5.2s ease-in-out infinite;
 }
 
+.hero-contrib-mask[data-paused="true"] .hero-contrib-wave {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-contrib-wave {
     animation: none;
@@ -146,9 +150,9 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-/* iOS segmented control track and elevated thumb */
+/* iOS segmented control track and physical spring-gliding thumb */
 .ios-segmented {
-  background: rgba(0, 0, 0, 0.05);
+  background: rgba(0, 0, 0, 0.055);
   padding: 4px;
   border-radius: 0.75rem;
 }
@@ -157,32 +161,33 @@
   background: rgba(255, 255, 255, 0.09);
 }
 
+.ios-segmented-thumb {
+  border-radius: 0.5rem;
+  background: #ffffff;
+  will-change: transform, width;
+  box-shadow: 0 2px 6px -1px rgba(0, 0, 0, 0.10), 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition: transform 0.34s cubic-bezier(0.22, 1.18, 0.36, 1),
+              width 0.32s cubic-bezier(0.22, 1.18, 0.36, 1),
+              opacity 0.18s ease;
+}
+
+.dark .ios-segmented-thumb {
+  background: #2c2c2e;
+  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.55);
+}
+
 .ios-segmented-item {
   border-radius: 0.5rem;
-  transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-              color 0.2s ease,
-              box-shadow 0.2s ease,
-              transform 0.12s ease;
+  transition: color 0.18s ease, transform 0.12s ease;
 }
 
 .ios-segmented-item:active {
   transform: scale(0.96);
 }
 
-.ios-segmented-active {
-  background: #ffffff;
-  color: #0b0b0d;
-  box-shadow: 0 2px 6px -1px rgba(0, 0, 0, 0.10), 0 1px 2px rgba(0, 0, 0, 0.05);
-}
-
-.dark .ios-segmented-active {
-  background: #2c2c2e;
-  color: #ffffff;
-  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.50);
-}
-
-/* Soft iOS-inspired elevated card with hairline border & spring press */
+/* Soft iOS-inspired elevated card with hairline border & cursor spotlight */
 .cred-card {
+  position: relative;
   background: var(--bx-surface-elevated);
   border: 1px solid var(--bx-border);
   box-shadow: 0 2px 12px -4px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
@@ -197,20 +202,77 @@
   box-shadow: none;
 }
 
-.cred-card-hover:hover {
-  transform: translateY(-2px);
-  border-color: var(--bx-border-strong);
-  box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.10), 0 2px 6px rgba(0, 0, 0, 0.04);
+.spotlight-card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(
+    260px circle at var(--mx, -300px) var(--my, -300px),
+    rgba(30, 160, 18, 0.50),
+    transparent 65%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.26s ease;
+  pointer-events: none;
+}
+
+.spotlight-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    320px circle at var(--mx, -300px) var(--my, -300px),
+    rgba(71, 200, 50, 0.065),
+    transparent 60%
+  );
+  opacity: 0;
+  transition: opacity 0.26s ease;
+  pointer-events: none;
+}
+
+.dark .spotlight-card::before {
+  background: radial-gradient(
+    260px circle at var(--mx, -300px) var(--my, -300px),
+    rgba(112, 230, 39, 0.55),
+    transparent 65%
+  );
+}
+
+.dark .spotlight-card::after {
+  background: radial-gradient(
+    320px circle at var(--mx, -300px) var(--my, -300px),
+    rgba(112, 230, 39, 0.08),
+    transparent 60%
+  );
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .spotlight-card:hover::before,
+  .spotlight-card:hover::after {
+    opacity: 1;
+  }
+
+  .cred-card-hover:hover {
+    transform: translateY(-2px);
+    border-color: var(--bx-border-strong);
+    box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.10), 0 2px 6px rgba(0, 0, 0, 0.04);
+  }
+
+  .dark .cred-card-hover:hover {
+    background: #17171a;
+    border-color: rgba(255, 255, 255, 0.18);
+    box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.55);
+  }
 }
 
 .cred-card-hover:active {
   transform: scale(0.985);
-}
-
-.dark .cred-card-hover:hover {
-  background: #17171a;
-  border-color: rgba(255, 255, 255, 0.18);
-  box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.55);
 }
 
 /* Smooth modern green pill CTA with subtle ambient glow & spring tap */
@@ -261,6 +323,75 @@
   animation: sheetIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Native View Transitions spring curve for iOS-like shared-element navigation */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-group(*) {
+  animation-duration: 340ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Scroll-linked parallax rise on oversized Build x footer watermark */
+@keyframes watermarkRise {
+  from {
+    transform: translateY(34px) scale(0.95);
+    opacity: 0.45;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .footer-watermark-reveal {
+    animation: watermarkRise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 45%;
+  }
+}
+
+/* Mini-you mascot sticker rim & greeting bubble */
+.mascot-sticker-shadow {
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.14));
+}
+
+.dark .mascot-sticker-shadow {
+  filter: drop-shadow(0 0 1.4px rgba(255, 255, 255, 0.65))
+          drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
+}
+
+.mascot-hi-bubble {
+  opacity: 0;
+  transform: translate3d(0, 4px, 0) scale(0.8);
+  transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.mascot-hi-bubble[data-show="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-watermark-reveal {
+    animation: none !important;
+  }
+  .mascot-hi-bubble {
+    transition: none !important;
+  }
+  .ios-segmented-thumb {
+    transition: none !important;
+  }
+  .spotlight-card::before,
+  .spotlight-card::after {
+    display: none;
+  }
+}
+
 /* Hide scrollbars across the entire site while keeping scrolling functional */
 @layer base {
   html,
@@ -268,6 +399,18 @@
   * {
     scrollbar-width: none;
     -ms-overflow-style: none;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  a,
+  button,
+  [role="tab"] {
+    touch-action: manipulation;
   }
 
   body {

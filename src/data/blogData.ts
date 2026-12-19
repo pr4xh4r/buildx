@@ -1,4 +1,4 @@
-export type BlogCategory = 'All' | 'Engineering' | 'Community' | 'Hardware' | 'Notes';
+export type BlogCategory = 'All' | 'Blog' | 'Engineering' | 'Community' | 'Hardware';
 
 export interface BuildXPost {
   id: string;
@@ -7,6 +7,7 @@ export interface BuildXPost {
   category: Exclude<BlogCategory, 'All'>;
   publishedAt: string;
   readTime: string;
+  logo?: string;
   tags: string[];
   content: string[];
   author?: string;
@@ -25,9 +26,10 @@ export const BUILDX_POSTS: BuildXPost[] = [
     title: 'Looking back at AI 2027 from late 2026.',
     excerpt:
       'Build x breaks down ai-2027.com: how its 2025 to 2027 scenario compares with reality so far, what actually landed close, and what missed.',
-    category: 'Notes',
+    category: 'Blog',
     publishedAt: 'Dec 2026',
     readTime: '8 min read',
+    logo: '/logos/ai-2027.png',
     tags: [],
     projectUrl: 'https://ai-2027.com/',
     content: [

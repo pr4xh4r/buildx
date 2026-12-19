@@ -15,7 +15,7 @@ export interface ProjectSubmissionInput {
 
 export interface BlogSubmissionInput {
   title: string;
-  category: 'Community' | 'Engineering' | 'Notes';
+  category: 'Community' | 'Engineering' | 'Blog';
   authorHandle: string;
   projectUrl: string;
   tags: string;

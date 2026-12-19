@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -24,13 +25,17 @@ import { ContactPage } from './pages/ContactPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { DuotoneMagnifierIcon } from './components/CircuitPattern';
 import { HeroPixelGrid } from './components/HeroPixelGrid';
+import { MagneticLogoX } from './components/MagneticLogoX';
+import { FooterWalker, SittingMascot } from './components/MiniMascot';
+import { SegmentedControl } from './components/SegmentedControl';
 import { GithubIcon, LinkedinIcon, TwitterIcon } from './components/Icons';
 import { assetUrl, stripBasePath, withBasePath } from './utils/assetUrl';
+import { handleSpotlightEnter, handleSpotlightMove } from './utils/spotlight';
 import { type SubmissionKind } from './utils/submission';
 
 type CatalogFilter = 'all' | 'software' | 'hardware' | 'open-source';
 
-const LatestNotesSection = memo(function LatestNotesSection({
+const LatestBlogSection = memo(function LatestBlogSection({
   onNavigate,
 }: {
   onNavigate: (path: string) => void;
@@ -39,10 +44,10 @@ const LatestNotesSection = memo(function LatestNotesSection({
   if (latestPosts.length === 0) return null;
 
   return (
-    <section id="notes" className="space-y-6">
+    <section id="blog" className="space-y-6">
       <div className="flex items-end justify-between gap-4 border-b border-[var(--bx-border)] pb-4">
         <h2 className="font-pixel-head text-2xl sm:text-3xl font-bold tracking-tight text-[var(--bx-text)]">
-          Latest notes
+          Latest blog
         </h2>
         <a
           href={withBasePath('/blog')}
@@ -71,39 +76,49 @@ const LatestNotesSection = memo(function LatestNotesSection({
           return (
             <article
               key={post.id}
+              onPointerEnter={handleSpotlightEnter}
+              onPointerMove={handleSpotlightMove}
               onClick={() => onNavigate(`/blog/${post.id}`)}
-              className="cred-card cred-card-hover rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 cursor-pointer group"
+              className="cred-card cred-card-hover spotlight-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 cursor-pointer group"
             >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-3 text-[11px] font-mono">
-                  <span className="uppercase tracking-[0.12em] text-[var(--bx-accent)] font-semibold">
-                    {post.category}
-                  </span>
-                  <span className="text-[var(--bx-dim)]">
-                    {post.publishedAt} · {post.readTime}
-                  </span>
+              <div className="space-y-4">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  {post.logo && (
+                    <div
+                      className="w-11 h-11 rounded-xl overflow-hidden bg-white border border-[var(--bx-border)] flex items-center justify-center p-1.5 shrink-0 shadow-xs"
+                      style={{ viewTransitionName: `blog-logo-${post.id}` }}
+                    >
+                      <img
+                        src={assetUrl(post.logo)}
+                        alt={post.title}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <h3
+                      className="text-base sm:text-lg font-bold tracking-tight leading-snug text-[var(--bx-text)] group-hover:text-[var(--bx-accent)] transition-colors"
+                      style={{ viewTransitionName: `blog-title-${post.id}` }}
+                    >
+                      {post.title}
+                    </h3>
+                    <p className="text-xs text-[var(--bx-dim)]">
+                      {post.publishedAt} · {post.readTime}
+                    </p>
+                  </div>
                 </div>
-
-                <h3 className="text-base sm:text-lg font-bold tracking-tight leading-snug text-[var(--bx-text)] group-hover:text-[var(--bx-accent)] transition-colors">
-                  {post.title}
-                </h3>
 
                 <p className="text-sm text-[var(--bx-muted)] leading-relaxed">
                   {post.excerpt}
                 </p>
               </div>
 
-              <div className="flex items-center justify-between gap-3 pt-3 border-t border-[var(--bx-border)] text-xs">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {post.tags.slice(0, 2).map((tag) => (
-                    <span
-                      key={tag}
-                      className="font-mono text-[10px] px-2.5 py-0.5 rounded-lg border border-[var(--bx-border)] bg-[var(--bx-surface-subtle)] text-[var(--bx-muted)]"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
+              <div className="flex items-center justify-between gap-3 pt-3.5 border-t border-[var(--bx-border)] text-xs">
+                <span className="font-medium text-[var(--bx-muted)]">
+                  {post.category}
+                </span>
 
                 <a
                   href={href}
@@ -134,7 +149,9 @@ const SubmitBanner = memo(function SubmitBanner({
   return (
     <section
       id="submit"
-      className="cred-card rounded-2xl p-6 sm:p-8 lg:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6"
+      onPointerEnter={handleSpotlightEnter}
+      onPointerMove={handleSpotlightMove}
+      className="cred-card spotlight-card rounded-2xl p-6 sm:p-8 lg:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6"
     >
       <div className="space-y-2 max-w-xl">
         <h2 className="font-pixel-head text-2xl sm:text-3xl font-bold tracking-tight leading-[1.1] text-[var(--bx-text)]">
@@ -230,23 +247,40 @@ export function App() {
     const [rawPath, hash] = target.split('#');
     const nextPath = rawPath || '/';
     const urlTarget = withBasePath(target);
-    setPathname((prev) => {
-      if (prev !== nextPath) {
-        window.history.pushState(null, '', urlTarget);
-        return nextPath;
-      }
-      if (hash) {
-        window.history.replaceState(null, '', urlTarget);
-      }
-      return prev;
-    });
+
+    const applyUpdate = () => {
+      setPathname((prev) => {
+        if (prev !== nextPath) {
+          window.history.pushState(null, '', urlTarget);
+          return nextPath;
+        }
+        if (hash) {
+          window.history.replaceState(null, '', urlTarget);
+        }
+        return prev;
+      });
+    };
+
+    const docWithVT = document as Document & {
+      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+    };
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isRouteChange = stripBasePath(window.location.pathname) !== nextPath;
+
+    if (isRouteChange && !prefersReduced && typeof docWithVT.startViewTransition === 'function') {
+      docWithVT.startViewTransition(() => {
+        flushSync(applyUpdate);
+      });
+    } else {
+      applyUpdate();
+    }
 
     if (hash) {
       window.setTimeout(() => {
         document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
       }, 40);
     } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: isRouteChange ? 'instant' : 'smooth' });
     }
   }, []);
 
@@ -348,16 +382,6 @@ export function App() {
               Blog
             </a>
             <a
-              href={withBasePath('/#notes')}
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/#notes');
-              }}
-              className="px-3 py-1.5 rounded-lg text-[var(--bx-muted)] hover:text-[var(--bx-text)] hover:bg-[var(--bx-surface-subtle)] transition-colors"
-            >
-              Notes
-            </a>
-            <a
               href={withBasePath('/contact')}
               onClick={(e) => {
                 e.preventDefault();
@@ -451,16 +475,6 @@ export function App() {
                 Blog
               </a>
               <a
-                href={withBasePath('/#notes')}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate('/#notes');
-                }}
-                className="px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[var(--bx-muted)] hover:text-[var(--bx-text)] hover:bg-[var(--bx-surface-subtle)] transition-colors"
-              >
-                Notes
-              </a>
-              <a
                 href={withBasePath('/contact')}
                 onClick={(e) => {
                   e.preventDefault();
@@ -508,11 +522,7 @@ export function App() {
           <div className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 pb-12 sm:pb-16 text-center space-y-5">
             <h1 className="font-pixel-head text-[2.25rem] sm:text-5xl lg:text-[3.75rem] font-extrabold tracking-[-0.04em] leading-[1.06] text-[var(--bx-text)]">
               Building{' '}
-              <img
-                src={assetUrl('/logos/buildx.svg')}
-                alt="x"
-                className="inline-block h-[1.12em] w-[1.12em] -mx-[0.08em] align-[-0.18em] object-contain select-none"
-              />{' '}
+              <MagneticLogoX className="h-[1.12em] w-[1.12em] -mx-[0.08em] align-[-0.18em] select-none" />{' '}
               that helps.
             </h1>
 
@@ -520,7 +530,7 @@ export function App() {
               Simple apps, CLI tools, and open-source projects made by Build x.
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-4 sm:pt-5">
               <a
                 href={withBasePath('/#products')}
                 onClick={(e) => {
@@ -532,16 +542,19 @@ export function App() {
                 <span>Browse x</span>
                 <ArrowRight className="w-4 h-4" />
               </a>
-              <a
-                href={withBasePath('/#submit')}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate('/#submit');
-                }}
-                className="cred-outline-btn inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/85 dark:bg-white/[0.08] backdrop-blur-md text-sm font-semibold text-[var(--bx-text)]"
-              >
-                <span>Submit an idea</span>
-              </a>
+              <div className="relative inline-flex">
+                <a
+                  href={withBasePath('/#submit')}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/#submit');
+                  }}
+                  className="cred-outline-btn inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/85 dark:bg-white/[0.08] backdrop-blur-md text-sm font-semibold text-[var(--bx-text)]"
+                >
+                  <span>Submit an idea</span>
+                </a>
+                <SittingMascot />
+              </div>
             </div>
           </div>
         </section>
@@ -580,10 +593,9 @@ export function App() {
               <div>
                 <h2 className="font-pixel-head text-2xl sm:text-3xl font-extrabold tracking-[-0.03em] text-[var(--bx-text)] flex items-center gap-1.5">
                   <span>All</span>
-                  <img
-                    src={assetUrl('/logos/buildx.svg')}
-                    alt="x"
-                    className="inline-block h-[1.12em] w-[1.12em] -mx-[0.10em] align-[-0.18em] object-contain select-none"
+                  <MagneticLogoX
+                    animateOnMount={false}
+                    className="h-[1.12em] w-[1.12em] -mx-[0.10em] align-[-0.18em] select-none"
                   />
                 </h2>
               </div>
@@ -601,35 +613,24 @@ export function App() {
               </div>
             </div>
 
-            {/* iOS Segmented Control */}
-            <div className="ios-segmented inline-flex flex-wrap items-center gap-0.5 w-fit">
-              {(
-                [
-                  { id: 'all', label: 'All', count: counts.all },
-                  { id: 'software', label: 'Software', count: counts.software },
-                  { id: 'hardware', label: 'Hardware', count: counts.hardware },
-                  { id: 'open-source', label: 'Open Source', count: counts.openSource },
-                ] as const
-              ).map((tab) => {
-                if (tab.id !== 'all' && tab.count === 0) return null;
-                const isActive = filter === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setFilter(tab.id)}
-                    className={`ios-segmented-item px-3.5 py-1.5 text-xs font-semibold tracking-tight cursor-pointer inline-flex items-center gap-1.5 ${
-                      isActive
-                        ? 'ios-segmented-active'
-                        : 'text-[var(--bx-muted)] hover:text-[var(--bx-text)]'
-                    }`}
-                  >
-                    <span>{tab.label}</span>
-                    <span className="text-[11px] font-medium opacity-55">{tab.count}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {/* iOS Segmented Control with physical spring-gliding thumb */}
+            <SegmentedControl<CatalogFilter>
+              ariaLabel="Filter projects"
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { id: 'all', label: 'All', count: counts.all },
+                ...(counts.software > 0
+                  ? [{ id: 'software' as const, label: 'Software', count: counts.software }]
+                  : []),
+                ...(counts.hardware > 0
+                  ? [{ id: 'hardware' as const, label: 'Hardware', count: counts.hardware }]
+                  : []),
+                ...(counts.openSource > 0
+                  ? [{ id: 'open-source' as const, label: 'Open Source', count: counts.openSource }]
+                  : []),
+              ]}
+            />
           </div>
 
           {/* Product Grid */}
@@ -655,13 +656,18 @@ export function App() {
                 return (
                   <article
                     key={product.id}
+                    onPointerEnter={handleSpotlightEnter}
+                    onPointerMove={handleSpotlightMove}
                     onClick={() => navigate(`/x/${product.id}`)}
-                    className="group cred-card cred-card-hover rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 cursor-pointer"
+                    className="group cred-card cred-card-hover spotlight-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 cursor-pointer"
                   >
                     <div className="space-y-4">
                       {/* Header: Icon + Name + Platform/Version */}
                       <div className="flex items-center gap-3.5 min-w-0">
-                        <div className="w-11 h-11 rounded-xl overflow-hidden bg-white dark:bg-black border border-[var(--bx-border)] flex items-center justify-center p-1.5 shrink-0 shadow-xs">
+                        <div
+                          className="w-11 h-11 rounded-xl overflow-hidden bg-white dark:bg-black border border-[var(--bx-border)] flex items-center justify-center p-1.5 shrink-0 shadow-xs"
+                          style={{ viewTransitionName: `product-logo-${product.id}` }}
+                        >
                           <img
                             src={assetUrl(logoSrc)}
                             alt={product.name}
@@ -671,7 +677,10 @@ export function App() {
                           />
                         </div>
                         <div className="min-w-0">
-                          <h3 className="text-lg font-bold tracking-tight text-[var(--bx-text)] truncate">
+                          <h3
+                            className="text-lg font-bold tracking-tight text-[var(--bx-text)] truncate"
+                            style={{ viewTransitionName: `product-title-${product.id}` }}
+                          >
                             {product.name}
                           </h3>
                           <p className="text-xs text-[var(--bx-dim)] truncate">
@@ -722,14 +731,15 @@ export function App() {
           )}
         </section>
 
-        <LatestNotesSection onNavigate={navigate} />
+        <LatestBlogSection onNavigate={navigate} />
 
         <SubmitBanner onOpenEditor={openSubmitEditor} />
           </>
         )}
       </main>
 
-      <footer className="relative overflow-hidden border-t border-[var(--bx-border)] bg-[var(--bx-bg)]">
+      <footer className="relative border-t border-[var(--bx-border)] bg-[var(--bx-bg)] mt-12">
+        <FooterWalker />
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4 flex flex-col md:flex-row items-center justify-between gap-5 text-xs">
           {/* Left: Brand */}
           <div className="flex items-center gap-2.5 text-[var(--bx-muted)]">
@@ -768,16 +778,6 @@ export function App() {
               className="px-2.5 py-1 rounded-lg hover:text-[var(--bx-text)] hover:bg-[var(--bx-surface-subtle)] transition-colors"
             >
               Blog
-            </a>
-            <a
-              href={withBasePath('/#notes')}
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/#notes');
-              }}
-              className="px-2.5 py-1 rounded-lg hover:text-[var(--bx-text)] hover:bg-[var(--bx-surface-subtle)] transition-colors"
-            >
-              Notes
             </a>
             <a
               href={withBasePath('/contact')}
@@ -830,13 +830,13 @@ export function App() {
           </div>
         </div>
 
-        {/* Full-width softly faded watermark wordmark */}
+        {/* Full-width softly faded watermark wordmark with scroll-linked rise */}
         <div
           aria-hidden="true"
           className="w-full overflow-hidden select-none pointer-events-none flex justify-center pt-2 sm:pt-4 pb-1"
         >
           <span
-            className="block whitespace-nowrap font-sans font-extrabold tracking-[-0.055em] leading-[0.88] bg-gradient-to-b from-[#d8dfe9] via-[#e6ebf2] to-transparent dark:from-white/[0.11] dark:via-white/[0.06] dark:to-transparent bg-clip-text text-transparent"
+            className="footer-watermark-reveal block whitespace-nowrap font-sans font-extrabold tracking-[-0.055em] leading-[0.88] bg-gradient-to-b from-[#d8dfe9] via-[#e6ebf2] to-transparent dark:from-white/[0.11] dark:via-white/[0.06] dark:to-transparent bg-clip-text text-transparent"
             style={{ fontSize: 'clamp(4.5rem, 21.5vw, 20rem)' }}
           >
             Build x

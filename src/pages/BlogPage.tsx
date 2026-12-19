@@ -15,15 +15,17 @@ import { BUILDX_META } from '../data/productsData';
 import { BUILDX_POSTS, type BlogCategory, type BuildXPost } from '../data/blogData';
 import { DuotoneMagnifierIcon } from '../components/CircuitPattern';
 import { HeroPixelGrid } from '../components/HeroPixelGrid';
+import { SegmentedControl } from '../components/SegmentedControl';
 import { SubmissionModal } from '../components/SubmissionModal';
 import { assetUrl } from '../utils/assetUrl';
+import { handleSpotlightEnter, handleSpotlightMove } from '../utils/spotlight';
 
 interface BlogPageProps {
   postId: string | null;
   onNavigate: (path: string) => void;
 }
 
-const CATEGORIES: BlogCategory[] = ['All', 'Engineering', 'Community', 'Hardware', 'Notes'];
+const CATEGORIES: BlogCategory[] = ['All', 'Blog', 'Engineering', 'Community', 'Hardware'];
 
 const ArticleReader: React.FC<{
   post: BuildXPost;
@@ -74,9 +76,27 @@ const ArticleReader: React.FC<{
           </span>
         </div>
 
-        <h1 className="font-pixel-head text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-[-0.035em] text-[var(--bx-text)] leading-[1.08]">
-          {post.title}
-        </h1>
+        <div className="flex items-start gap-4">
+          {post.logo && (
+            <div
+              className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden bg-white border border-[var(--bx-border)] flex items-center justify-center p-2 shrink-0 shadow-xs mt-1"
+              style={{ viewTransitionName: `blog-logo-${post.id}` }}
+            >
+              <img
+                src={assetUrl(post.logo)}
+                alt={post.title}
+                decoding="async"
+                className="w-full h-full object-contain"
+              />
+            </div>
+          )}
+          <h1
+            className="font-pixel-head text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-[-0.035em] text-[var(--bx-text)] leading-[1.08]"
+            style={{ viewTransitionName: `blog-title-${post.id}` }}
+          >
+            {post.title}
+          </h1>
+        </div>
 
         <p className="text-sm sm:text-base text-[var(--bx-muted)] leading-relaxed">
           {post.excerpt}
@@ -325,31 +345,19 @@ export const BlogPage: React.FC<BlogPageProps> = ({ postId, onNavigate }) => {
         </div>
 
         <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-4">
-          <div className="ios-segmented inline-flex flex-wrap items-center gap-0.5 w-fit">
-            {CATEGORIES.map((cat) => {
-              const count =
+          <SegmentedControl<BlogCategory>
+            ariaLabel="Filter articles"
+            value={category}
+            onChange={setCategory}
+            options={CATEGORIES.map((cat) => ({
+              id: cat,
+              label: cat,
+              count:
                 cat === 'All'
                   ? BUILDX_POSTS.length
-                  : BUILDX_POSTS.filter((p) => p.category === cat).length;
-              if (cat !== 'All' && count === 0) return null;
-              const isActive = category === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setCategory(cat)}
-                  className={`ios-segmented-item px-3.5 py-1.5 text-xs font-semibold tracking-tight cursor-pointer inline-flex items-center gap-1.5 ${
-                    isActive
-                      ? 'ios-segmented-active'
-                      : 'text-[var(--bx-muted)] hover:text-[var(--bx-text)]'
-                  }`}
-                >
-                  <span>{cat}</span>
-                  <span className="text-[11px] font-medium opacity-55">{count}</span>
-                </button>
-              );
-            })}
-          </div>
+                  : BUILDX_POSTS.filter((p) => p.category === cat).length,
+            })).filter((opt) => opt.id === 'All' || opt.count > 0)}
+          />
 
           <div className="relative w-full sm:w-72">
             <DuotoneMagnifierIcon className="w-4 h-4 text-[var(--bx-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -389,23 +397,44 @@ export const BlogPage: React.FC<BlogPageProps> = ({ postId, onNavigate }) => {
           {filteredPosts.map((post) => (
             <article
               key={post.id}
+              onPointerEnter={handleSpotlightEnter}
+              onPointerMove={handleSpotlightMove}
               onClick={() => onNavigate(`/blog/${post.id}`)}
-              className="group cred-card cred-card-hover rounded-2xl p-5 flex flex-col justify-between gap-5 cursor-pointer"
+              className="group cred-card cred-card-hover spotlight-card rounded-2xl p-5 flex flex-col justify-between gap-5 cursor-pointer"
             >
               <div className="space-y-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[10px] uppercase tracking-wider font-semibold px-2.5 py-0.5 rounded-lg bg-[var(--bx-accent-soft)] text-[var(--bx-accent)]">
-                    {post.category}
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--bx-dim)]">
-                    <Clock className="w-3 h-3" />
-                    {post.readTime}
-                  </span>
+                <div className="flex items-start gap-3.5 min-w-0">
+                  {post.logo && (
+                    <div
+                      className="w-11 h-11 rounded-xl overflow-hidden bg-white border border-[var(--bx-border)] flex items-center justify-center p-1.5 shrink-0 shadow-xs"
+                      style={{ viewTransitionName: `blog-logo-${post.id}` }}
+                    >
+                      <img
+                        src={assetUrl(post.logo)}
+                        alt={post.title}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                  )}
+                  <div className="min-w-0 space-y-1">
+                    <h2
+                      className="text-lg font-bold tracking-tight text-[var(--bx-text)] group-hover:text-[var(--bx-accent)] transition-colors leading-snug"
+                      style={{ viewTransitionName: `blog-title-${post.id}` }}
+                    >
+                      {post.title}
+                    </h2>
+                    <div className="flex items-center gap-2 text-xs text-[var(--bx-dim)]">
+                      <span>{post.publishedAt}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        {post.readTime}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-
-                <h2 className="text-lg font-bold tracking-tight text-[var(--bx-text)] group-hover:text-[var(--bx-accent)] transition-colors leading-snug">
-                  {post.title}
-                </h2>
 
                 <p className="text-xs text-[var(--bx-muted)] leading-relaxed line-clamp-3">
                   {post.excerpt}
