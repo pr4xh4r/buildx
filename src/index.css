@@ -9,11 +9,11 @@
   --buildx-emerald: #1ea012;
 
   --bx-bg: #ffffff;
-  --bx-surface: #fafafa;
+  --bx-surface: #f5f5f7;
   --bx-surface-elevated: #ffffff;
-  --bx-surface-subtle: #f4f4f5;
-  --bx-border: rgba(0, 0, 0, 0.10);
-  --bx-border-strong: rgba(0, 0, 0, 0.18);
+  --bx-surface-subtle: rgba(0, 0, 0, 0.045);
+  --bx-border: rgba(0, 0, 0, 0.07);
+  --bx-border-strong: rgba(0, 0, 0, 0.14);
   --bx-border-hover: #1ea012;
   --bx-text: #0b0b0d;
   --bx-muted: #52525b;
@@ -32,18 +32,18 @@
 
 .dark {
   --bx-bg: #000000;
-  --bx-surface: #0a0a0c;
-  --bx-surface-elevated: #111114;
-  --bx-surface-subtle: rgba(255, 255, 255, 0.05);
-  --bx-border: rgba(255, 255, 255, 0.11);
-  --bx-border-strong: rgba(255, 255, 255, 0.20);
+  --bx-surface: #111114;
+  --bx-surface-elevated: #1c1c1e;
+  --bx-surface-subtle: rgba(255, 255, 255, 0.07);
+  --bx-border: rgba(255, 255, 255, 0.09);
+  --bx-border-strong: rgba(255, 255, 255, 0.18);
   --bx-border-hover: #70e627;
   --bx-text: #ffffff;
   --bx-muted: #a1a1aa;
-  --bx-dim: #71717a;
+  --bx-dim: #8e8e93;
   --bx-accent: #70e627;
   --bx-accent-bright: #70e627;
-  --bx-accent-soft: rgba(112, 230, 39, 0.12);
+  --bx-accent-soft: rgba(112, 230, 39, 0.14);
 
   /* Spotlight Contrast Card (crisp white/mint card inside AMOLED dark) */
   --bx-spotlight-bg: #f3faf3;
@@ -54,131 +54,211 @@
 }
 
 @theme {
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-  --font-sans: 'Space Grotesk', system-ui, sans-serif;
-  --font-pixel-head: 'Pixelify Sans', sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-pixel-head: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
 
 .font-pixel-head {
   font-family: var(--font-pixel-head);
+  letter-spacing: -0.04em;
+  font-weight: 800;
 }
 
-/* Soft readability veil over sunlit/starry hero nature canopy (zero scroll lag) */
-.hero-nature-veil {
-  background:
-    radial-gradient(ellipse 68% 72% at 50% 42%, rgba(255, 255, 255, 0.88) 22%, rgba(255, 255, 255, 0.44) 66%, rgba(255, 255, 255, 0.10) 100%),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.06) 60%, var(--bx-bg) 100%);
-}
-
-.dark .hero-nature-veil {
-  background:
-    radial-gradient(ellipse 70% 72% at 50% 42%, rgba(0, 0, 0, 0.62) 25%, rgba(0, 0, 0, 0.30) 68%, rgba(0, 0, 0, 0.10) 100%),
-    linear-gradient(to bottom, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.15) 60%, var(--bx-bg) 100%);
-}
-
-/* Subtle footer scrim so pixel wordmark and social chips stay crisp over nature */
-.footer-nature-veil {
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.14) 0%, rgba(10, 24, 16, 0.12) 55%, rgba(6, 16, 10, 0.38) 100%);
-}
-
-.dark .footer-nature-veil {
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.30) 0%, rgba(0, 0, 0, 0.22) 60%, rgba(0, 0, 0, 0.50) 100%);
-}
-
-/* Subtle nature window veils keeping card copy and form fields at full contrast */
-.submit-card-nature-veil {
+/* Contribution heatmap pixel grid behind the hero (calm center, green outer edges) */
+.hero-contrib-mask {
   background: radial-gradient(
-    ellipse 58% 90% at 16% 80%,
-    rgba(250, 250, 250, 0.52) 0%,
-    rgba(250, 250, 250, 0.90) 52%,
-    var(--bx-surface) 82%
+    ellipse 64% 80% at 50% 0%,
+    rgba(112, 230, 39, 0.11) 0%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  mask-image: linear-gradient(to bottom, #000 58%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 58%, transparent 100%);
+}
+
+.dark .hero-contrib-mask {
+  background: radial-gradient(
+    ellipse 64% 80% at 50% 0%,
+    rgba(112, 230, 39, 0.09) 0%,
+    rgba(0, 0, 0, 0) 70%
   );
 }
 
-.dark .submit-card-nature-veil {
-  background: radial-gradient(
-    ellipse 58% 90% at 16% 80%,
-    rgba(10, 10, 12, 0.44) 0%,
-    rgba(10, 10, 12, 0.88) 52%,
-    var(--bx-surface) 82%
-  );
+.hero-contrib-l0 { fill: rgba(11, 11, 13, 0.035); }
+.hero-contrib-l1 { fill: rgba(30, 160, 18, 0.13); }
+.hero-contrib-l2 { fill: rgba(71, 200, 50, 0.24); }
+.hero-contrib-l3 { fill: rgba(71, 200, 50, 0.42); }
+.hero-contrib-l4 { fill: rgba(30, 160, 18, 0.62); }
+
+.dark .hero-contrib-l0 { fill: rgba(255, 255, 255, 0.04); }
+.dark .hero-contrib-l1 { fill: rgba(30, 160, 18, 0.20); }
+.dark .hero-contrib-l2 { fill: rgba(71, 200, 50, 0.30); }
+.dark .hero-contrib-l3 { fill: rgba(112, 230, 39, 0.42); }
+.dark .hero-contrib-l4 { fill: rgba(112, 230, 39, 0.66); }
+
+.hero-contrib-cell {
+  transition: fill 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
 }
 
-.blog-card-nature-veil {
-  background: radial-gradient(
-    ellipse 48% 120% at 88% 58%,
-    rgba(250, 250, 250, 0.46) 0%,
-    rgba(250, 250, 250, 0.90) 56%,
-    var(--bx-surface) 84%
-  );
+.hero-contrib-glow {
+  fill: rgba(71, 200, 50, 0.72) !important;
+  transition: fill 0.08s ease;
 }
 
-.dark .blog-card-nature-veil {
-  background: radial-gradient(
-    ellipse 48% 120% at 88% 58%,
-    rgba(10, 10, 12, 0.40) 0%,
-    rgba(10, 10, 12, 0.88) 56%,
-    var(--bx-surface) 84%
-  );
+.hero-contrib-glow-soft {
+  fill: rgba(71, 200, 50, 0.32) !important;
+  transition: fill 0.12s ease;
 }
 
-/* Architectural card with crisp border snap */
+.dark .hero-contrib-glow {
+  fill: rgba(112, 230, 39, 0.78) !important;
+}
+
+.dark .hero-contrib-glow-soft {
+  fill: rgba(112, 230, 39, 0.36) !important;
+}
+
+@keyframes contribWave {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.28; }
+}
+
+.hero-contrib-wave {
+  animation: contribWave 5.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-contrib-wave {
+    animation: none;
+  }
+}
+
+/* Frosted translucent iOS navigation bar */
+.ios-glass-header {
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.dark .ios-glass-header {
+  background: rgba(0, 0, 0, 0.68);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* iOS segmented control track and elevated thumb */
+.ios-segmented {
+  background: rgba(0, 0, 0, 0.05);
+  padding: 4px;
+  border-radius: 0.75rem;
+}
+
+.dark .ios-segmented {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.ios-segmented-item {
+  border-radius: 0.5rem;
+  transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+              color 0.2s ease,
+              box-shadow 0.2s ease,
+              transform 0.12s ease;
+}
+
+.ios-segmented-item:active {
+  transform: scale(0.96);
+}
+
+.ios-segmented-active {
+  background: #ffffff;
+  color: #0b0b0d;
+  box-shadow: 0 2px 6px -1px rgba(0, 0, 0, 0.10), 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.dark .ios-segmented-active {
+  background: #2c2c2e;
+  color: #ffffff;
+  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.50);
+}
+
+/* Soft iOS-inspired elevated card with hairline border & spring press */
 .cred-card {
-  background: var(--bx-surface);
+  background: var(--bx-surface-elevated);
   border: 1px solid var(--bx-border);
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-              border-color 0.18s ease,
-              background-color 0.18s ease;
+  box-shadow: 0 2px 12px -4px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.2s ease,
+              box-shadow 0.22s ease,
+              background-color 0.2s ease;
+}
+
+.dark .cred-card {
+  background: var(--bx-surface);
+  box-shadow: none;
 }
 
 .cred-card-hover:hover {
   transform: translateY(-2px);
   border-color: var(--bx-border-strong);
-  box-shadow: 0 12px 26px -18px rgba(10, 10, 12, 0.22);
+  box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.10), 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+.cred-card-hover:active {
+  transform: scale(0.985);
 }
 
 .dark .cred-card-hover:hover {
-  background: #0e0e11;
-  border-color: #3f3f46;
-  box-shadow: none;
+  background: #17171a;
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.55);
 }
 
-/* Tactile 3D beveled button inspired by CRED's pressable CTAs */
+/* Smooth modern green pill CTA with subtle ambient glow & spring tap */
 .cred-tactile-btn {
-  background: linear-gradient(180deg, #7cf034 0%, #58d624 100%);
-  color: #080d08;
-  border: 1px solid #3eb81a;
-  box-shadow: 0 4px 0 0 #1ea012, 0 10px 22px -8px rgba(112, 230, 39, 0.45);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  background: linear-gradient(180deg, #74ec2d 0%, #48ca28 100%);
+  color: #071107;
+  border: 1px solid rgba(30, 160, 18, 0.28);
+  box-shadow: 0 8px 20px -8px rgba(72, 202, 40, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.18s ease,
+              filter 0.16s ease;
 }
 
 .cred-tactile-btn:hover {
+  filter: brightness(1.03);
   transform: translateY(-1px);
-  box-shadow: 0 5px 0 0 #1ea012, 0 14px 26px -8px rgba(112, 230, 39, 0.55);
+  box-shadow: 0 12px 26px -8px rgba(72, 202, 40, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.50);
 }
 
 .cred-tactile-btn:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 0 #1ea012, 0 4px 10px -4px rgba(112, 230, 39, 0.35);
+  transform: scale(0.96);
+  box-shadow: 0 4px 12px -4px rgba(72, 202, 40, 0.45);
 }
 
-/* High-contrast sharp secondary button */
+/* Clean iOS hairline secondary button */
 .cred-outline-btn {
   border: 1px solid var(--bx-border-strong);
-  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+  transition: border-color 0.18s ease,
+              background-color 0.18s ease,
+              color 0.18s ease,
+              transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .cred-outline-btn:hover {
   border-color: var(--bx-accent);
 }
 
+.cred-outline-btn:active {
+  transform: scale(0.96);
+}
+
 @keyframes sheetIn {
-  0% { opacity: 0; transform: translateY(14px) scale(0.985); }
+  0% { opacity: 0; transform: translateY(20px) scale(0.98); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .animate-sheet-in {
-  animation: sheetIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: sheetIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Hide scrollbars across the entire site while keeping scrolling functional */
@@ -188,6 +268,11 @@
   * {
     scrollbar-width: none;
     -ms-overflow-style: none;
+  }
+
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   html::-webkit-scrollbar,

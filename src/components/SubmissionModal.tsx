@@ -30,7 +30,7 @@ const PROJECT_CATEGORIES = ['Software / App', 'CLI / Tool', 'Mobile App', 'Hardw
 const BLOG_CATEGORIES = ['Community', 'Engineering', 'Notes'] as const;
 
 const INPUT_CLASS =
-  'w-full px-3.5 py-2.5 rounded-none bg-[var(--bx-surface-subtle)] border border-[var(--bx-border)] text-sm text-[var(--bx-text)] placeholder:text-[var(--bx-dim)] focus:outline-none focus:border-[var(--bx-accent)]';
+  'w-full px-3.5 py-2.5 rounded-xl bg-[var(--bx-surface-subtle)] border border-transparent text-sm text-[var(--bx-text)] placeholder:text-[var(--bx-dim)] focus:outline-none focus:bg-[var(--bx-surface-elevated)] focus:border-[var(--bx-border-strong)] transition-colors';
 
 const LABEL_CLASS =
   'block text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--bx-dim)] mb-1.5';
@@ -130,17 +130,17 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = React.memo(
         aria-modal="true"
         aria-label="Submit to Build x"
         onClick={onClose}
-        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/80"
+        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/40 backdrop-blur-md"
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="cred-card animate-sheet-in w-full sm:max-w-2xl rounded-none p-6 sm:p-7 space-y-5 max-h-[90vh] overflow-y-auto shadow-2xl"
+          className="cred-card animate-sheet-in w-full sm:max-w-2xl rounded-t-2xl sm:rounded-2xl p-6 sm:p-7 space-y-5 max-h-[90vh] overflow-y-auto shadow-2xl"
         >
           <div className="sm:hidden w-10 h-1 rounded-full bg-[var(--bx-border-strong)] mx-auto -mt-2 mb-2" />
 
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] px-2 py-0.5 rounded-none bg-[var(--bx-accent-soft)] text-[var(--bx-accent)]">
+              <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] px-2.5 py-1 rounded-lg bg-[var(--bx-accent-soft)] text-[var(--bx-accent)]">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>Reviewed by Build x before publishing</span>
               </div>
@@ -158,7 +158,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = React.memo(
               type="button"
               onClick={onClose}
               aria-label="Close submission modal"
-              className="p-2 rounded-none bg-[var(--bx-surface-subtle)] border border-[var(--bx-border)] text-[var(--bx-muted)] hover:text-[var(--bx-text)] hover:border-[var(--bx-border-strong)] transition-colors cursor-pointer shrink-0"
+              className="p-2 rounded-xl bg-[var(--bx-surface-subtle)] border border-[var(--bx-border)] text-[var(--bx-muted)] hover:text-[var(--bx-text)] hover:border-[var(--bx-border-strong)] transition-colors cursor-pointer shrink-0 active:scale-95"
             >
               <X className="w-4 h-4" />
             </button>
@@ -209,7 +209,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = React.memo(
                           key={cat}
                           type="button"
                           onClick={() => setProjCategory(cat)}
-                          className={`font-mono text-[11px] px-2.5 py-1 rounded-none border transition-colors cursor-pointer ${
+                          className={`font-mono text-[11px] px-3 py-1 rounded-lg border transition-colors cursor-pointer active:scale-95 ${
                             active
                               ? 'border-[var(--bx-accent)] bg-[var(--bx-accent-soft)] text-[var(--bx-accent)] font-semibold'
                               : 'border-[var(--bx-border)] bg-[var(--bx-surface-subtle)] text-[var(--bx-muted)] hover:text-[var(--bx-text)]'
@@ -241,7 +241,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = React.memo(
                     required
                     value={projTagline}
                     onChange={(e) => setProjTagline(e.target.value)}
-                    placeholder="e.g. Zero-dependency terminal switcher for local configs"
+                    placeholder="e.g. Simple terminal tool for managing local configs"
                     className={INPUT_CLASS}
                   />
                 </div>
@@ -280,7 +280,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = React.memo(
                           key={os}
                           type="button"
                           onClick={() => togglePlatform(os)}
-                          className={`font-mono text-[11px] px-2.5 py-1 rounded-none border transition-colors cursor-pointer ${
+                          className={`font-mono text-[11px] px-3 py-1 rounded-lg border transition-colors cursor-pointer active:scale-95 ${
                             active
                               ? 'border-[var(--bx-accent)] bg-[var(--bx-accent-soft)] text-[var(--bx-accent)] font-semibold'
                               : 'border-[var(--bx-border)] bg-[var(--bx-surface-subtle)] text-[var(--bx-muted)] hover:text-[var(--bx-text)]'
@@ -328,7 +328,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = React.memo(
                           key={cat}
                           type="button"
                           onClick={() => setBlogCategory(cat)}
-                          className={`font-mono text-[11px] px-2.5 py-1 rounded-none border transition-colors cursor-pointer ${
+                          className={`font-mono text-[11px] px-3 py-1 rounded-lg border transition-colors cursor-pointer active:scale-95 ${
                             active
                               ? 'border-[var(--bx-accent)] bg-[var(--bx-accent-soft)] text-[var(--bx-accent)] font-semibold'
                               : 'border-[var(--bx-border)] bg-[var(--bx-surface-subtle)] text-[var(--bx-muted)] hover:text-[var(--bx-text)]'
@@ -428,7 +428,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = React.memo(
             <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
               <button
                 type="submit"
-                className="cred-tactile-btn flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-none text-xs sm:text-sm font-bold cursor-pointer"
+                className="cred-tactile-btn flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-bold cursor-pointer"
               >
                 <span>Submit via GitHub Review</span>
                 <ArrowUpRight className="w-4 h-4" />
@@ -436,7 +436,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = React.memo(
 
               <a
                 href={mailtoUrl}
-                className="cred-outline-btn inline-flex items-center justify-center gap-2 px-4 py-3 rounded-none bg-[var(--bx-surface-subtle)] text-xs font-semibold text-[var(--bx-text)]"
+                className="cred-outline-btn inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[var(--bx-surface-subtle)] text-xs font-semibold text-[var(--bx-text)]"
               >
                 <Mail className="w-3.5 h-3.5" />
                 <span>Email</span>
@@ -445,7 +445,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = React.memo(
               <button
                 type="button"
                 onClick={handleCopy}
-                className="cred-outline-btn inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-none bg-[var(--bx-surface-subtle)] text-xs font-semibold text-[var(--bx-text)] cursor-pointer"
+                className="cred-outline-btn inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl bg-[var(--bx-surface-subtle)] text-xs font-semibold text-[var(--bx-text)] cursor-pointer"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-[var(--bx-accent)]" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copied ? 'Copied' : 'Copy'}</span>

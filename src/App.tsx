@@ -1,329 +1,168 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  Check,
-  Copy,
   FileText,
   Layers,
   Mail,
+  Menu,
   Moon,
-  ShieldCheck,
-  SlidersHorizontal,
+  Plus,
   Sun,
+  X,
 } from 'lucide-react';
 import { useTheme } from './context/theme';
+import { BUILDX_POSTS } from './data/blogData';
 import {
   BUILDX_META,
   BUILDX_PRODUCTS,
 } from './data/productsData';
 import { SubmissionModal } from './components/SubmissionModal';
 import { BlogPage } from './pages/BlogPage';
+import { ContactPage } from './pages/ContactPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { DuotoneMagnifierIcon } from './components/CircuitPattern';
+import { HeroPixelGrid } from './components/HeroPixelGrid';
 import { GithubIcon, LinkedinIcon, TwitterIcon } from './components/Icons';
-import { PixelMosaicEdge, PixelSproutIcon } from './components/PixelNatureAccents';
-import { PixelNaturePhysics } from './components/PixelNaturePhysics';
-import { PixelWordmarkFooter } from './components/PixelWordmarkFooter';
 import { assetUrl, stripBasePath, withBasePath } from './utils/assetUrl';
-import {
-  buildGitHubSubmissionUrl,
-  buildMailtoSubmissionUrl,
-  formatBlogSubmission,
-  formatProjectSubmission,
-  type SubmissionKind,
-} from './utils/submission';
+import { type SubmissionKind } from './utils/submission';
 
 type CatalogFilter = 'all' | 'software' | 'hardware' | 'open-source';
 
-const PROJECT_CATEGORIES = ['Software / App', 'CLI / Tool', 'Mobile App', 'Hardware / Robotics'] as const;
-const BLOG_CATEGORIES = ['Community', 'Engineering', 'Notes'] as const;
+const LatestNotesSection = memo(function LatestNotesSection({
+  onNavigate,
+}: {
+  onNavigate: (path: string) => void;
+}) {
+  const latestPosts = BUILDX_POSTS.slice(0, 3);
+  if (latestPosts.length === 0) return null;
 
-const SubmitSection = memo(function SubmitSection({
-  natureBg,
+  return (
+    <section id="notes" className="space-y-6">
+      <div className="flex items-end justify-between gap-4 border-b border-[var(--bx-border)] pb-4">
+        <h2 className="font-pixel-head text-2xl sm:text-3xl font-bold tracking-tight text-[var(--bx-text)]">
+          Latest notes
+        </h2>
+        <a
+          href={withBasePath('/blog')}
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigate('/blog');
+          }}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--bx-muted)] hover:text-[var(--bx-accent)] transition-colors shrink-0"
+        >
+          <span>View all posts</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </a>
+      </div>
+
+      <div
+        className={`grid grid-cols-1 gap-4 ${
+          latestPosts.length >= 3
+            ? 'md:grid-cols-3'
+            : latestPosts.length === 2
+              ? 'md:grid-cols-2'
+              : ''
+        }`}
+      >
+        {latestPosts.map((post) => {
+          const href = withBasePath(`/blog/${post.id}`);
+          return (
+            <article
+              key={post.id}
+              onClick={() => onNavigate(`/blog/${post.id}`)}
+              className="cred-card cred-card-hover rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 cursor-pointer group"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-3 text-[11px] font-mono">
+                  <span className="uppercase tracking-[0.12em] text-[var(--bx-accent)] font-semibold">
+                    {post.category}
+                  </span>
+                  <span className="text-[var(--bx-dim)]">
+                    {post.publishedAt} · {post.readTime}
+                  </span>
+                </div>
+
+                <h3 className="text-base sm:text-lg font-bold tracking-tight leading-snug text-[var(--bx-text)] group-hover:text-[var(--bx-accent)] transition-colors">
+                  {post.title}
+                </h3>
+
+                <p className="text-sm text-[var(--bx-muted)] leading-relaxed">
+                  {post.excerpt}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 pt-3 border-t border-[var(--bx-border)] text-xs">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {post.tags.slice(0, 2).map((tag) => (
+                    <span
+                      key={tag}
+                      className="font-mono text-[10px] px-2.5 py-0.5 rounded-lg border border-[var(--bx-border)] bg-[var(--bx-surface-subtle)] text-[var(--bx-muted)]"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+
+                <a
+                  href={href}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onNavigate(`/blog/${post.id}`);
+                  }}
+                  className="inline-flex items-center gap-1 font-semibold text-[var(--bx-text)] group-hover:text-[var(--bx-accent)] transition-colors shrink-0"
+                >
+                  <span>Read</span>
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                </a>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+});
+
+const SubmitBanner = memo(function SubmitBanner({
   onOpenEditor,
 }: {
-  natureBg: string;
   onOpenEditor: (kind: SubmissionKind, name: string, notes: string) => void;
 }) {
-  const [kind, setKind] = useState<SubmissionKind>('project');
-  const [submitTopic, setSubmitTopic] = useState<string>(PROJECT_CATEGORIES[0]);
-  const [submitTitle, setSubmitTitle] = useState('');
-  const [submitUrl, setSubmitUrl] = useState('');
-  const [submitHandle, setSubmitHandle] = useState('');
-  const [submitNote, setSubmitNote] = useState('');
-  const [copied, setCopied] = useState(false);
-
-  const handleKindChange = (next: SubmissionKind) => {
-    setKind(next);
-    setSubmitTopic(next === 'project' ? PROJECT_CATEGORIES[0] : BLOG_CATEGORIES[0]);
-  };
-
-  const formatted =
-    kind === 'project'
-      ? formatProjectSubmission({
-          name: submitTitle,
-          tagline: submitNote.split('\n')[0] || submitTitle,
-          category: submitTopic,
-          repoUrl: submitUrl,
-          authorHandle: submitHandle,
-          platforms: [],
-          installCommand: '',
-          summary: submitNote,
-        })
-      : formatBlogSubmission({
-          title: submitTitle,
-          category:
-            submitTopic === 'Engineering' || submitTopic === 'Notes' ? submitTopic : 'Community',
-          authorHandle: submitHandle,
-          projectUrl: submitUrl,
-          tags: '',
-          excerpt: submitNote.split('\n')[0] || submitTitle,
-          content: submitNote,
-          codeSnippet: '',
-        });
-
-  const handleSubmitReview = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!submitTitle.trim()) return;
-    const url = buildGitHubSubmissionUrl(kind, formatted.issueTitle, formatted.body);
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
-
-  const handleCopy = () => {
-    if (!submitTitle.trim() && !submitNote.trim()) return;
-    navigator.clipboard.writeText(`${formatted.issueTitle}\n\n${formatted.body}`);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
-  };
-
-  const mailtoUrl = buildMailtoSubmissionUrl(formatted.emailSubject, formatted.body);
-  const categories = kind === 'project' ? PROJECT_CATEGORIES : BLOG_CATEGORIES;
-
   return (
     <section
       id="submit"
-      className="cred-card rounded-none p-6 sm:p-8 lg:p-10 relative overflow-hidden"
+      className="cred-card rounded-2xl p-6 sm:p-8 lg:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6"
     >
-      <img
-        src={natureBg}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        aria-hidden="true"
-        className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-bottom [image-rendering:pixelated]"
-      />
-      <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 submit-card-nature-veil" />
+      <div className="space-y-2 max-w-xl">
+        <h2 className="font-pixel-head text-2xl sm:text-3xl font-bold tracking-tight leading-[1.1] text-[var(--bx-text)]">
+          Have an idea? Submit a build.
+        </h2>
+        <p className="text-sm text-[var(--bx-muted)] leading-relaxed">
+          Share a tool you made or send a post idea. We review everything before it goes up.
+        </p>
+      </div>
 
-      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-        <div className="lg:col-span-5 space-y-5">
-          <img
-            src={assetUrl('/illustrations/submit-isometric.png')}
-            alt="Pixel-art seed crate with code terminal, gear, and sprouts"
-            loading="lazy"
-            decoding="async"
-            className="w-24 h-24 sm:w-28 sm:h-28 object-contain select-none [image-rendering:pixelated]"
-          />
+      <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <button
+          type="button"
+          onClick={() => onOpenEditor('project', '', '')}
+          className="cred-tactile-btn inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-bold cursor-pointer"
+        >
+          <Layers className="w-4 h-4" />
+          <span>Submit a project</span>
+        </button>
 
-          <div className="space-y-3">
-            <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] px-2.5 py-1 rounded-none border border-[var(--bx-border)] bg-[var(--bx-surface-subtle)] text-[var(--bx-accent)]">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>01 Submit · 02 Review · 03 Publish</span>
-            </div>
-
-            <h2 className="font-pixel-head text-3xl sm:text-4xl font-bold tracking-tight leading-[1.08] text-[var(--bx-text)]">
-              Post a project or blog.
-            </h2>
-
-            <p className="text-sm text-[var(--bx-muted)] leading-relaxed">
-              Share a build you shipped or write an engineering note. Submissions are reviewed by Build x before going live with your @handle.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3 pt-1">
-            <img
-              src={assetUrl('/hero_avatar.png')}
-              alt={BUILDX_META.founderHandle}
-              loading="lazy"
-              decoding="async"
-              className="w-10 h-10 rounded-full object-cover object-top border border-[var(--bx-border)]"
-            />
-            <div className="text-xs">
-              <div className="font-semibold text-[var(--bx-text)]">
-                Reviewed by @{BUILDX_META.founderHandle}
-              </div>
-              <div className="text-xs font-medium text-[var(--bx-muted)]">
-                {BUILDX_META.email}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <form onSubmit={handleSubmitReview} className="lg:col-span-7 space-y-5">
-          {/* Editorial Tab Bar */}
-          <div className="flex items-end justify-between gap-4 border-b border-[var(--bx-border)]">
-            <div className="flex items-center gap-6" role="tablist" aria-label="Submission type">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={kind === 'project'}
-                onClick={() => handleKindChange('project')}
-                className={`relative pb-3 -mb-px inline-flex items-center gap-2 text-xs font-semibold tracking-wide border-b-2 transition-colors cursor-pointer ${
-                  kind === 'project'
-                    ? 'text-[var(--bx-text)] border-[var(--bx-accent)]'
-                    : 'text-[var(--bx-dim)] border-transparent hover:text-[var(--bx-text)]'
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span>Post Project</span>
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={kind === 'blog'}
-                onClick={() => handleKindChange('blog')}
-                className={`relative pb-3 -mb-px inline-flex items-center gap-2 text-xs font-semibold tracking-wide border-b-2 transition-colors cursor-pointer ${
-                  kind === 'blog'
-                    ? 'text-[var(--bx-text)] border-[var(--bx-accent)]'
-                    : 'text-[var(--bx-dim)] border-transparent hover:text-[var(--bx-text)]'
-                }`}
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span>Post Blog</span>
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => onOpenEditor(kind, submitTitle, submitNote)}
-              className="pb-3 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--bx-muted)] hover:text-[var(--bx-accent)] transition-colors cursor-pointer"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Full editor</span>
-            </button>
-          </div>
-
-          {/* Clean Category Chips */}
-          <div>
-            <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--bx-dim)] mb-2">
-              Category
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {categories.map((cat) => {
-                const active = submitTopic === cat;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setSubmitTopic(cat)}
-                    className={`font-mono text-[11px] px-3 py-1.5 rounded-none border transition-colors cursor-pointer ${
-                      active
-                        ? 'border-[var(--bx-accent)] bg-[var(--bx-accent-soft)] text-[var(--bx-accent)] font-semibold'
-                        : 'border-[var(--bx-border)] bg-[var(--bx-surface-subtle)] text-[var(--bx-muted)] hover:text-[var(--bx-text)]'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--bx-dim)] mb-1.5">
-                {kind === 'project' ? 'Project Name *' : 'Article Title *'}
-              </label>
-              <input
-                type="text"
-                required
-                value={submitTitle}
-                onChange={(e) => setSubmitTitle(e.target.value)}
-                placeholder={
-                  kind === 'project' ? 'e.g. Offline PDF Reader' : 'e.g. How we stream encrypted files'
-                }
-                className="w-full px-3.5 py-2.5 rounded-none bg-[var(--bx-bg)] border border-[var(--bx-border)] text-sm text-[var(--bx-text)] placeholder:text-[var(--bx-dim)] focus:outline-none focus:border-[var(--bx-accent)]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--bx-dim)] mb-1.5">
-                Your @handle
-              </label>
-              <input
-                type="text"
-                value={submitHandle}
-                onChange={(e) => setSubmitHandle(e.target.value)}
-                placeholder="@username"
-                className="w-full px-3.5 py-2.5 rounded-none bg-[var(--bx-bg)] border border-[var(--bx-border)] text-sm text-[var(--bx-text)] placeholder:text-[var(--bx-dim)] focus:outline-none focus:border-[var(--bx-accent)]"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--bx-dim)] mb-1.5">
-              {kind === 'project' ? 'Repository or Release URL' : 'Related Project URL (Optional)'}
-            </label>
-            <input
-              type="url"
-              value={submitUrl}
-              onChange={(e) => setSubmitUrl(e.target.value)}
-              placeholder="https://github.com/you/project"
-              className="w-full px-3.5 py-2.5 rounded-none bg-[var(--bx-bg)] border border-[var(--bx-border)] text-sm text-[var(--bx-text)] placeholder:text-[var(--bx-dim)] focus:outline-none focus:border-[var(--bx-accent)]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--bx-dim)] mb-1.5">
-              {kind === 'project' ? 'How does it help? (Summary)' : 'Article notes / Summary'}
-            </label>
-            <textarea
-              rows={3}
-              value={submitNote}
-              onChange={(e) => setSubmitNote(e.target.value)}
-              placeholder={
-                kind === 'project'
-                  ? 'Describe the problem it solves, supported platforms, or install command...'
-                  : 'Share your draft notes, key takeaways, or architecture...'
-              }
-              className="w-full px-3.5 py-2.5 rounded-none bg-[var(--bx-bg)] border border-[var(--bx-border)] text-sm text-[var(--bx-text)] placeholder:text-[var(--bx-dim)] focus:outline-none focus:border-[var(--bx-accent)] resize-none"
-            />
-          </div>
-
-          <div className="pt-1 flex flex-col sm:flex-row sm:items-center gap-2.5">
-            <button
-              type="submit"
-              className="cred-tactile-btn inline-flex items-center justify-center gap-2 px-6 py-3 rounded-none text-xs sm:text-sm font-bold cursor-pointer"
-            >
-              <span>Submit via GitHub</span>
-              <ArrowUpRight className="w-4 h-4" />
-            </button>
-
-            <div className="flex items-center gap-2">
-              <a
-                href={mailtoUrl}
-                className="cred-outline-btn flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-none bg-[var(--bx-surface-subtle)] text-xs font-semibold text-[var(--bx-text)]"
-              >
-                <Mail className="w-3.5 h-3.5" />
-                <span>Email</span>
-              </a>
-
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="cred-outline-btn flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-none bg-[var(--bx-surface-subtle)] text-xs font-semibold text-[var(--bx-text)] cursor-pointer"
-              >
-                {copied ? (
-                  <Check className="w-3.5 h-3.5 text-[var(--bx-accent)]" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5" />
-                )}
-                <span>{copied ? 'Copied' : 'Copy'}</span>
-              </button>
-            </div>
-          </div>
-        </form>
+        <button
+          type="button"
+          onClick={() => onOpenEditor('blog', '', '')}
+          className="cred-outline-btn inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[var(--bx-surface-elevated)] text-xs sm:text-sm font-semibold text-[var(--bx-text)] cursor-pointer"
+        >
+          <FileText className="w-4 h-4" />
+          <span>Write a post</span>
+        </button>
       </div>
     </section>
   );
@@ -336,6 +175,7 @@ export function App() {
   );
   const [filter, setFilter] = useState<CatalogFilter>('all');
   const [query, setQuery] = useState('');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [submitModal, setSubmitModal] = useState<{
     open: boolean;
     kind: SubmissionKind;
@@ -349,7 +189,9 @@ export function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  const isHomeRoute = pathname === '/' || pathname === '/index.html';
   const isBlogRoute = pathname === '/blog' || pathname.startsWith('/blog/');
+  const isContactRoute = pathname === '/contact' || pathname === '/contact/';
   const blogPostId = pathname.startsWith('/blog/')
     ? decodeURIComponent(pathname.slice('/blog/'.length).replace(/\/+$/, '')) || null
     : null;
@@ -360,8 +202,31 @@ export function App() {
   const selectedProduct = productSlug
     ? BUILDX_PRODUCTS.find((p) => p.id === productSlug) ?? null
     : null;
+  const isNotFound = !isHomeRoute && !isBlogRoute && !isContactRoute && !selectedProduct;
+
+  useEffect(() => {
+    if (isContactRoute) {
+      document.title = `Contact — ${BUILDX_META.name}`;
+    } else if (isBlogRoute) {
+      if (blogPostId) {
+        const post = BUILDX_POSTS.find((p) => p.id === blogPostId);
+        document.title = post
+          ? `${post.title} — ${BUILDX_META.name}`
+          : `Article not found — ${BUILDX_META.name}`;
+      } else {
+        document.title = `Blog — ${BUILDX_META.name}`;
+      }
+    } else if (selectedProduct) {
+      document.title = `${selectedProduct.name} — ${BUILDX_META.name}`;
+    } else if (isNotFound) {
+      document.title = `Page not found — ${BUILDX_META.name}`;
+    } else {
+      document.title = `${BUILDX_META.name} — Products & Open Builds That Help`;
+    }
+  }, [blogPostId, isBlogRoute, isContactRoute, isNotFound, selectedProduct]);
 
   const navigate = useCallback((target: string) => {
+    setMobileNavOpen(false);
     const [rawPath, hash] = target.split('#');
     const nextPath = rawPath || '/';
     const urlTarget = withBasePath(target);
@@ -424,56 +289,150 @@ export function App() {
     });
   }, [filter, query]);
 
-  const natureBg = assetUrl(
-    theme === 'dark' ? '/backgrounds/nature-night.webp' : '/backgrounds/nature-day.webp'
-  );
-
   return (
     <div className="min-h-screen bg-[var(--bx-bg)] text-[var(--bx-text)] flex flex-col relative">
-      {!isBlogRoute && !selectedProduct && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-x-0 top-14 sm:h-[380px] md:h-[430px] lg:h-[460px] overflow-hidden"
-        >
-          <div className="relative w-full aspect-[16/11] sm:aspect-auto sm:h-full">
-            <img
-              src={natureBg}
-              alt=""
-              decoding="async"
-              className="w-full h-full object-cover object-top [image-rendering:pixelated]"
-            />
-            <PixelNaturePhysics variant="hero" theme={theme} className="absolute inset-0" />
-            <div className="absolute inset-0 hero-nature-veil" />
-            <PixelMosaicEdge edge="bottom" className="absolute inset-x-0 bottom-0" />
-          </div>
-        </div>
-      )}
-      {/* Simple Minimal Navbar */}
-      <header className="sticky top-0 z-30 bg-[var(--bx-bg)]/95 border-b border-[var(--bx-border)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
+      {/* Frosted iOS-style Navigation Bar */}
+      <header className="sticky top-0 z-30 ios-glass-header">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          {/* Left: Brand Mark */}
           <a
             href={withBasePath('/')}
             onClick={(e) => {
               e.preventDefault();
               navigate('/');
             }}
-            className="flex items-center gap-2.5 shrink-0"
+            className="flex items-center gap-2.5 shrink-0 group"
           >
-            <img src={assetUrl('/logos/buildx.svg')} alt="Build x" decoding="async" className="w-6 h-6 object-contain" />
-            <span className="font-mono font-bold text-base tracking-tight text-[var(--bx-text)]">
+            <img
+              src={assetUrl('/logos/buildx.svg')}
+              alt="Build x"
+              decoding="async"
+              className="w-6 h-6 object-contain transition-transform duration-150 group-hover:scale-105"
+            />
+            <span className="font-sans font-extrabold text-[1.02rem] tracking-[-0.03em] text-[var(--bx-text)]">
               {BUILDX_META.name}
             </span>
           </a>
 
-          <div className="flex items-center gap-5 sm:gap-6">
-            <nav className="flex items-center gap-5 text-xs font-medium text-[var(--bx-muted)]">
+          {/* Center: Clean Pill Links (Desktop) */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden md:flex items-center gap-1 text-[13px] font-medium"
+          >
+            <a
+              href={withBasePath('/#products')}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/#products');
+              }}
+              className={`px-3 py-1.5 rounded-lg transition-colors ${
+                isHomeRoute || selectedProduct
+                  ? 'text-[var(--bx-text)] bg-[var(--bx-surface-subtle)] font-semibold'
+                  : 'text-[var(--bx-muted)] hover:text-[var(--bx-text)] hover:bg-[var(--bx-surface-subtle)]'
+              }`}
+            >
+              Products
+            </a>
+            <a
+              href={withBasePath('/blog')}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/blog');
+              }}
+              className={`px-3 py-1.5 rounded-lg transition-colors ${
+                isBlogRoute
+                  ? 'text-[var(--bx-text)] bg-[var(--bx-surface-subtle)] font-semibold'
+                  : 'text-[var(--bx-muted)] hover:text-[var(--bx-text)] hover:bg-[var(--bx-surface-subtle)]'
+              }`}
+            >
+              Blog
+            </a>
+            <a
+              href={withBasePath('/#notes')}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/#notes');
+              }}
+              className="px-3 py-1.5 rounded-lg text-[var(--bx-muted)] hover:text-[var(--bx-text)] hover:bg-[var(--bx-surface-subtle)] transition-colors"
+            >
+              Notes
+            </a>
+            <a
+              href={withBasePath('/contact')}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/contact');
+              }}
+              className={`px-3 py-1.5 rounded-lg transition-colors ${
+                isContactRoute
+                  ? 'text-[var(--bx-text)] bg-[var(--bx-surface-subtle)] font-semibold'
+                  : 'text-[var(--bx-muted)] hover:text-[var(--bx-text)] hover:bg-[var(--bx-surface-subtle)]'
+              }`}
+            >
+              Contact
+            </a>
+          </nav>
+
+          {/* Right: Actions + Primary Submit CTA + Mobile Toggle */}
+          <div className="flex items-center gap-2 shrink-0">
+            <a
+              href={BUILDX_META.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Build x on GitHub"
+              className="hidden sm:inline-flex p-2 rounded-xl border border-[var(--bx-border)] bg-[var(--bx-surface-elevated)]/70 text-[var(--bx-muted)] hover:text-[var(--bx-text)] hover:border-[var(--bx-border-strong)] transition-colors active:scale-95"
+            >
+              <GithubIcon className="w-4 h-4" />
+            </a>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
+              className="p-2 rounded-xl border border-[var(--bx-border)] bg-[var(--bx-surface-elevated)]/70 text-[var(--bx-muted)] hover:text-[var(--bx-text)] hover:border-[var(--bx-border-strong)] transition-colors cursor-pointer active:scale-95"
+            >
+              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMobileNavOpen(false);
+                openSubmitEditor('project', '', '');
+              }}
+              className="hidden sm:inline-flex cred-tactile-btn items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>Submit</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((prev) => !prev)}
+              aria-label={mobileNavOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileNavOpen}
+              className="md:hidden p-2 rounded-xl border border-[var(--bx-border)] bg-[var(--bx-surface-elevated)]/70 text-[var(--bx-text)] hover:border-[var(--bx-border-strong)] transition-colors cursor-pointer active:scale-95"
+            >
+              {mobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Frosted Dropdown Menu */}
+        {mobileNavOpen && (
+          <div className="md:hidden border-t border-[var(--bx-border)] bg-[var(--bx-bg)]/95 backdrop-blur-xl">
+            <div className="max-w-6xl mx-auto px-4 py-3 flex flex-col gap-1">
               <a
                 href={withBasePath('/#products')}
                 onClick={(e) => {
                   e.preventDefault();
                   navigate('/#products');
                 }}
-                className="hover:text-[var(--bx-text)] transition-colors"
+                className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                  isHomeRoute || selectedProduct
+                    ? 'bg-[var(--bx-surface-subtle)] text-[var(--bx-text)]'
+                    : 'text-[var(--bx-muted)] hover:text-[var(--bx-text)] hover:bg-[var(--bx-surface-subtle)]'
+                }`}
               >
                 Products
               </a>
@@ -483,13 +442,95 @@ export function App() {
                   e.preventDefault();
                   navigate('/blog');
                 }}
-                className={`transition-colors ${
+                className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
                   isBlogRoute
-                    ? 'text-[var(--bx-accent)] font-semibold'
-                    : 'hover:text-[var(--bx-text)]'
+                    ? 'bg-[var(--bx-surface-subtle)] text-[var(--bx-text)]'
+                    : 'text-[var(--bx-muted)] hover:text-[var(--bx-text)] hover:bg-[var(--bx-surface-subtle)]'
                 }`}
               >
                 Blog
+              </a>
+              <a
+                href={withBasePath('/#notes')}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/#notes');
+                }}
+                className="px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[var(--bx-muted)] hover:text-[var(--bx-text)] hover:bg-[var(--bx-surface-subtle)] transition-colors"
+              >
+                Notes
+              </a>
+              <a
+                href={withBasePath('/contact')}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/contact');
+                }}
+                className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                  isContactRoute
+                    ? 'bg-[var(--bx-surface-subtle)] text-[var(--bx-text)]'
+                    : 'text-[var(--bx-muted)] hover:text-[var(--bx-text)] hover:bg-[var(--bx-surface-subtle)]'
+                }`}
+              >
+                Contact
+              </a>
+
+              <div className="pt-2 mt-1 border-t border-[var(--bx-border)] flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    openSubmitEditor('project', '', '');
+                  }}
+                  className="cred-tactile-btn flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                  <span>Submit a build</span>
+                </button>
+                <a
+                  href={BUILDX_META.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Build x on GitHub"
+                  className="p-2.5 rounded-xl border border-[var(--bx-border)] bg-[var(--bx-surface-subtle)] text-[var(--bx-text)]"
+                >
+                  <GithubIcon className="w-4 h-4" />
+                </a>
+              </div>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {isHomeRoute && (
+        <section className="relative w-full overflow-hidden">
+          <HeroPixelGrid />
+          <div className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 pb-12 sm:pb-16 text-center space-y-5">
+            <h1 className="font-pixel-head text-[2.25rem] sm:text-5xl lg:text-[3.75rem] font-extrabold tracking-[-0.04em] leading-[1.06] text-[var(--bx-text)]">
+              Building{' '}
+              <img
+                src={assetUrl('/logos/buildx.svg')}
+                alt="x"
+                className="inline-block h-[1.12em] w-[1.12em] -mx-[0.08em] align-[-0.18em] object-contain select-none"
+              />{' '}
+              that helps.
+            </h1>
+
+            <p className="text-sm sm:text-base text-[var(--bx-muted)] max-w-lg mx-auto leading-relaxed">
+              Simple apps, CLI tools, and open-source projects made by Build x.
+            </p>
+
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <a
+                href={withBasePath('/#products')}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/#products');
+                }}
+                className="cred-tactile-btn inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold tracking-tight"
+              >
+                <span>Browse x</span>
+                <ArrowRight className="w-4 h-4" />
               </a>
               <a
                 href={withBasePath('/#submit')}
@@ -497,96 +538,71 @@ export function App() {
                   e.preventDefault();
                   navigate('/#submit');
                 }}
-                className="hover:text-[var(--bx-text)] transition-colors"
+                className="cred-outline-btn inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/85 dark:bg-white/[0.08] backdrop-blur-md text-sm font-semibold text-[var(--bx-text)]"
               >
-                Submit
+                <span>Submit an idea</span>
               </a>
-            </nav>
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
-              className="p-2 rounded-full border border-[var(--bx-border)] text-[var(--bx-muted)] hover:text-[var(--bx-text)] hover:border-[var(--bx-border-strong)] transition-colors cursor-pointer"
-            >
-              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main id="top" className="relative flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-20 space-y-16">
-        {isBlogRoute ? (
-          <BlogPage postId={blogPostId} onNavigate={navigate} />
-        ) : selectedProduct ? (
-          <ProductDetailPage key={selectedProduct.id} product={selectedProduct} onNavigate={navigate} />
-        ) : (
-          <>
-            {/* Centered Editorial Hero */}
-        <section className="text-center max-w-3xl mx-auto pt-4 sm:pt-8 space-y-6">
-          <div className="flex justify-center">
-            <PixelSproutIcon className="w-7 h-7" />
-          </div>
-          <h1 className="font-pixel-head text-[1.95rem] sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08] text-[var(--bx-text)]">
-            Building{' '}
-            <span className="text-[var(--bx-accent)]">x</span>{' '}
-            that helps !!
-          </h1>
-
-          <p className="text-sm sm:text-base text-[var(--bx-muted)] max-w-xl mx-auto leading-relaxed">
-            Apps, CLI utilities, and open-source tools from Build x—ready to inspect and run.
-          </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-3.5 pt-1">
-            <a
-              href={withBasePath('/#products')}
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/#products');
-              }}
-              className="cred-tactile-btn inline-flex items-center gap-2 px-6 py-3 rounded-none text-xs sm:text-sm font-bold tracking-tight"
-            >
-              <span>Browse x</span>
-              <ArrowRight className="w-4 h-4" />
-            </a>
-            <a
-              href={withBasePath('/#submit')}
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/#submit');
-              }}
-              className="cred-outline-btn inline-flex items-center gap-2 px-5 py-3 rounded-none bg-[var(--bx-surface)] text-xs sm:text-sm font-semibold text-[var(--bx-text)]"
-            >
-              <span>Submit an idea</span>
-            </a>
+            </div>
           </div>
         </section>
+      )}
 
-        {/* Projects Catalog + Minimal Filter Tabs */}
+      <main id="top" className={`relative flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 ${isHomeRoute ? 'pt-12 sm:pt-14' : 'pt-10 sm:pt-14'} pb-20 space-y-16`}>
+        {isBlogRoute ? (
+          <BlogPage postId={blogPostId} onNavigate={navigate} />
+        ) : isContactRoute ? (
+          <ContactPage onNavigate={navigate} />
+        ) : selectedProduct ? (
+          <ProductDetailPage key={selectedProduct.id} product={selectedProduct} onNavigate={navigate} />
+        ) : isNotFound ? (
+          <div className="max-w-xl mx-auto cred-card rounded-2xl p-10 text-center space-y-4">
+            <h1 className="font-pixel-head text-2xl font-bold text-[var(--bx-text)]">
+              Page not found.
+            </h1>
+            <p className="text-sm text-[var(--bx-muted)]">
+              The page you are looking for does not exist.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="cred-tactile-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to home</span>
+            </button>
+          </div>
+        ) : (
+          <>
+        {/* Projects Catalog + iOS Segmented Filter Control */}
         <section id="products" className="space-y-6">
-          <div className="flex flex-col gap-5 border-b border-[var(--bx-border)] pb-5">
+          <div className="flex flex-col gap-4">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
-                <h2 className="font-pixel-head text-2xl sm:text-3xl font-bold tracking-tight text-[var(--bx-text)]">
-                  All x
+                <h2 className="font-pixel-head text-2xl sm:text-3xl font-extrabold tracking-[-0.03em] text-[var(--bx-text)] flex items-center gap-1.5">
+                  <span>All</span>
+                  <img
+                    src={assetUrl('/logos/buildx.svg')}
+                    alt="x"
+                    className="inline-block h-[1.12em] w-[1.12em] -mx-[0.10em] align-[-0.18em] object-contain select-none"
+                  />
                 </h2>
               </div>
 
-              {/* Sharp Search Input */}
+              {/* Rounded Search Bar */}
               <div className="relative w-full sm:w-72">
-                <DuotoneMagnifierIcon className="w-4 h-4 text-[var(--bx-text)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <DuotoneMagnifierIcon className="w-4 h-4 text-[var(--bx-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search builds, stack..."
-                  className="w-full pl-10 pr-4 py-2 rounded-none bg-[var(--bx-surface)] border border-[var(--bx-border)] text-sm text-[var(--bx-text)] placeholder:text-[var(--bx-dim)] focus:outline-none focus:border-[var(--bx-accent)] transition-colors"
+                  placeholder="Search projects..."
+                  className="w-full pl-10 pr-4 py-2 rounded-xl bg-[var(--bx-surface-subtle)] border border-transparent text-sm text-[var(--bx-text)] placeholder:text-[var(--bx-dim)] focus:outline-none focus:bg-[var(--bx-surface-elevated)] focus:border-[var(--bx-border-strong)] transition-colors"
                 />
               </div>
             </div>
 
-            {/* Clean Minimal Text Tabs */}
-            <div className="flex flex-wrap items-center gap-6">
+            {/* iOS Segmented Control */}
+            <div className="ios-segmented inline-flex flex-wrap items-center gap-0.5 w-fit">
               {(
                 [
                   { id: 'all', label: 'All', count: counts.all },
@@ -602,14 +618,14 @@ export function App() {
                     key={tab.id}
                     type="button"
                     onClick={() => setFilter(tab.id)}
-                    className={`relative pb-2 -mb-5 text-xs font-semibold tracking-wide transition-colors cursor-pointer flex items-center gap-2 border-b-2 ${
+                    className={`ios-segmented-item px-3.5 py-1.5 text-xs font-semibold tracking-tight cursor-pointer inline-flex items-center gap-1.5 ${
                       isActive
-                        ? 'text-[var(--bx-text)] border-[var(--bx-accent)]'
-                        : 'text-[var(--bx-dim)] border-transparent hover:text-[var(--bx-text)]'
+                        ? 'ios-segmented-active'
+                        : 'text-[var(--bx-muted)] hover:text-[var(--bx-text)]'
                     }`}
                   >
                     <span>{tab.label}</span>
-                    <span className="text-[11px] font-medium opacity-65">{tab.count}</span>
+                    <span className="text-[11px] font-medium opacity-55">{tab.count}</span>
                   </button>
                 );
               })}
@@ -618,8 +634,8 @@ export function App() {
 
           {/* Product Grid */}
           {filteredProducts.length === 0 ? (
-            <div className="cred-card rounded-none p-12 text-center space-y-3">
-              <p className="font-pixel-head text-xl font-bold text-[var(--bx-text)]">No matching builds found.</p>
+            <div className="cred-card rounded-2xl p-12 text-center space-y-3">
+              <p className="font-pixel-head text-xl font-bold text-[var(--bx-text)]">No matching projects found.</p>
               <button
                 type="button"
                 onClick={() => {
@@ -640,78 +656,64 @@ export function App() {
                   <article
                     key={product.id}
                     onClick={() => navigate(`/x/${product.id}`)}
-                    className="group cred-card cred-card-hover rounded-none p-5 sm:p-6 flex flex-col justify-between gap-6 cursor-pointer"
+                    className="group cred-card cred-card-hover rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 cursor-pointer"
                   >
                     <div className="space-y-4">
-                      {/* Header: Icon + Name + Quiet Mono Spec + Plain Status */}
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3.5 min-w-0">
-                          <div className="w-11 h-11 rounded-none overflow-hidden bg-white dark:bg-black border border-[var(--bx-border)] flex items-center justify-center p-1.5 shrink-0">
-                            <img
-                              src={assetUrl(logoSrc)}
-                              alt={product.name}
-                              loading="lazy"
-                              decoding="async"
-                              className="w-full h-full object-contain"
-                            />
-                          </div>
-                          <div className="min-w-0">
-                            <h3 className="text-lg font-bold tracking-tight text-[var(--bx-text)] truncate">
-                              {product.name}
-                            </h3>
-                            <p className="font-mono text-[11px] text-[var(--bx-dim)] truncate">
-                              {product.cardMeta}
-                            </p>
-                          </div>
+                      {/* Header: Icon + Name + Platform/Version */}
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="w-11 h-11 rounded-xl overflow-hidden bg-white dark:bg-black border border-[var(--bx-border)] flex items-center justify-center p-1.5 shrink-0 shadow-xs">
+                          <img
+                            src={assetUrl(logoSrc)}
+                            alt={product.name}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-contain"
+                          />
                         </div>
-
-                        <span className="font-mono text-[11px] text-[var(--bx-accent)] font-medium shrink-0">
-                          {product.status}
-                        </span>
+                        <div className="min-w-0">
+                          <h3 className="text-lg font-bold tracking-tight text-[var(--bx-text)] truncate">
+                            {product.name}
+                          </h3>
+                          <p className="text-xs text-[var(--bx-dim)] truncate">
+                            {product.cardMeta}
+                          </p>
+                        </div>
                       </div>
 
-                      <div className="space-y-1.5">
-                        <p className="text-sm font-medium text-[var(--bx-text)]">
-                          {product.tagline}
-                        </p>
-                        <p className="text-xs text-[var(--bx-muted)] leading-relaxed line-clamp-3">
-                          {product.description}
-                        </p>
-                      </div>
+                      <p className="text-sm text-[var(--bx-muted)] leading-relaxed">
+                        {product.description}
+                      </p>
                     </div>
 
-                    {/* Clean Footer Strip */}
+                    {/* Clean Action Footer: GitHub / Releases + Details */}
                     <div className="pt-3.5 border-t border-[var(--bx-border)] flex items-center justify-between gap-3 text-xs">
-                      <code className="font-mono text-[11px] text-[var(--bx-muted)] truncate">
-                        {product.cardCommand}
-                      </code>
-
-                      <div className="flex items-center gap-3 shrink-0">
-                        {product.repoUrl && (
-                          <a
-                            href={product.repoUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--bx-muted)] hover:text-[var(--bx-text)] transition-colors"
-                          >
-                            <span>{product.actionLabel}</span>
-                            <ArrowUpRight className="w-3 h-3" />
-                          </a>
-                        )}
+                      {product.repoUrl ? (
                         <a
-                          href={detailHref}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            navigate(`/x/${product.id}`);
-                          }}
-                          className="inline-flex items-center gap-1 font-semibold text-[var(--bx-text)] group-hover:text-[var(--bx-accent)] transition-colors"
+                          href={product.repoUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1 font-medium text-[var(--bx-muted)] hover:text-[var(--bx-text)] transition-colors"
                         >
-                          <span>Specs</span>
-                          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                          <span>{product.actionLabel}</span>
+                          <ArrowUpRight className="w-3.5 h-3.5" />
                         </a>
-                      </div>
+                      ) : (
+                        <span />
+                      )}
+
+                      <a
+                        href={detailHref}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          navigate(`/x/${product.id}`);
+                        }}
+                        className="inline-flex items-center gap-1 font-semibold text-[var(--bx-text)] group-hover:text-[var(--bx-accent)] transition-colors"
+                      >
+                        <span>Details</span>
+                        <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                      </a>
                     </div>
                   </article>
                 );
@@ -720,75 +722,125 @@ export function App() {
           )}
         </section>
 
-        <SubmitSection natureBg={natureBg} onOpenEditor={openSubmitEditor} />
+        <LatestNotesSection onNavigate={navigate} />
+
+        <SubmitBanner onOpenEditor={openSubmitEditor} />
           </>
         )}
       </main>
 
-      <footer className="relative overflow-hidden bg-[var(--bx-bg)]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-x-0 bottom-0 h-[250px] sm:inset-0 sm:h-full"
-        >
-          <img
-            src={natureBg}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="w-full h-full object-cover object-bottom [image-rendering:pixelated]"
-          />
-          <PixelNaturePhysics variant="footer" theme={theme} className="absolute inset-0" />
-        </div>
-        <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 footer-nature-veil" />
-        <PixelMosaicEdge edge="top" className="relative z-10" />
-
-        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-2 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-none bg-white/85 dark:bg-black/75 border border-black/10 dark:border-white/15 text-[var(--bx-muted)]">
-            <span className="font-mono font-semibold text-[var(--bx-text)]">{BUILDX_META.name}</span>
+      <footer className="relative overflow-hidden border-t border-[var(--bx-border)] bg-[var(--bx-bg)]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4 flex flex-col md:flex-row items-center justify-between gap-5 text-xs">
+          {/* Left: Brand */}
+          <div className="flex items-center gap-2.5 text-[var(--bx-muted)]">
+            <img
+              src={assetUrl('/logos/buildx.svg')}
+              alt="Build x"
+              loading="lazy"
+              decoding="async"
+              className="w-5 h-5 object-contain shrink-0"
+            />
+            <span className="font-sans font-extrabold text-sm tracking-[-0.03em] text-[var(--bx-text)]">
+              {BUILDX_META.name}
+            </span>
             <span aria-hidden="true" className="text-[var(--bx-dim)]">·</span>
-            <span>{BUILDX_META.tagline}</span>
+            <span>Building x that helps.</span>
           </div>
 
+          {/* Center: Quick links */}
+          <nav aria-label="Footer navigation" className="flex items-center gap-1 font-medium text-[var(--bx-muted)]">
+            <a
+              href={withBasePath('/#products')}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/#products');
+              }}
+              className="px-2.5 py-1 rounded-lg hover:text-[var(--bx-text)] hover:bg-[var(--bx-surface-subtle)] transition-colors"
+            >
+              Products
+            </a>
+            <a
+              href={withBasePath('/blog')}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/blog');
+              }}
+              className="px-2.5 py-1 rounded-lg hover:text-[var(--bx-text)] hover:bg-[var(--bx-surface-subtle)] transition-colors"
+            >
+              Blog
+            </a>
+            <a
+              href={withBasePath('/#notes')}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/#notes');
+              }}
+              className="px-2.5 py-1 rounded-lg hover:text-[var(--bx-text)] hover:bg-[var(--bx-surface-subtle)] transition-colors"
+            >
+              Notes
+            </a>
+            <a
+              href={withBasePath('/contact')}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/contact');
+              }}
+              className="px-2.5 py-1 rounded-lg hover:text-[var(--bx-text)] hover:bg-[var(--bx-surface-subtle)] transition-colors"
+            >
+              Contact
+            </a>
+          </nav>
+
+          {/* Right: Social icons matching navbar button shape */}
           <div className="flex items-center gap-2">
             <a
               href={BUILDX_META.githubUrl}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Build x on GitHub"
-              className="p-2 rounded-none bg-white/85 dark:bg-black/75 border border-black/10 dark:border-white/15 text-[var(--bx-text)] hover:text-[var(--bx-accent)] hover:border-[var(--bx-accent)] transition-colors"
+              className="p-2 rounded-xl border border-[var(--bx-border)] bg-[var(--bx-surface-elevated)]/70 text-[var(--bx-muted)] hover:text-[var(--bx-text)] hover:border-[var(--bx-border-strong)] transition-colors active:scale-95"
             >
-              <GithubIcon className="w-4 h-4" />
+              <GithubIcon className="w-3.5 h-3.5" />
             </a>
             <a
               href={BUILDX_META.twitterUrl}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Build x on X"
-              className="p-2 rounded-none bg-white/85 dark:bg-black/75 border border-black/10 dark:border-white/15 text-[var(--bx-text)] hover:text-[var(--bx-accent)] hover:border-[var(--bx-accent)] transition-colors"
+              className="p-2 rounded-xl border border-[var(--bx-border)] bg-[var(--bx-surface-elevated)]/70 text-[var(--bx-muted)] hover:text-[var(--bx-text)] hover:border-[var(--bx-border-strong)] transition-colors active:scale-95"
             >
-              <TwitterIcon className="w-4 h-4" />
+              <TwitterIcon className="w-3.5 h-3.5" />
             </a>
             <a
               href={BUILDX_META.linkedinUrl}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Build x on LinkedIn"
-              className="p-2 rounded-none bg-white/85 dark:bg-black/75 border border-black/10 dark:border-white/15 text-[var(--bx-text)] hover:text-[var(--bx-accent)] hover:border-[var(--bx-accent)] transition-colors"
+              className="p-2 rounded-xl border border-[var(--bx-border)] bg-[var(--bx-surface-elevated)]/70 text-[var(--bx-muted)] hover:text-[var(--bx-text)] hover:border-[var(--bx-border-strong)] transition-colors active:scale-95"
             >
-              <LinkedinIcon className="w-4 h-4" />
+              <LinkedinIcon className="w-3.5 h-3.5" />
             </a>
             <a
-              href={`mailto:${BUILDX_META.email}`}
+              href={`mailto:${BUILDX_META.supportEmail}`}
               aria-label="Email Build x"
-              className="p-2 rounded-none bg-white/85 dark:bg-black/75 border border-black/10 dark:border-white/15 text-[var(--bx-text)] hover:text-[var(--bx-accent)] hover:border-[var(--bx-accent)] transition-colors"
+              className="p-2 rounded-xl border border-[var(--bx-border)] bg-[var(--bx-surface-elevated)]/70 text-[var(--bx-muted)] hover:text-[var(--bx-text)] hover:border-[var(--bx-border-strong)] transition-colors active:scale-95"
             >
-              <Mail className="w-4 h-4" />
+              <Mail className="w-3.5 h-3.5" />
             </a>
           </div>
         </div>
 
-        <div className="relative z-10">
-          <PixelWordmarkFooter />
+        {/* Full-width softly faded watermark wordmark */}
+        <div
+          aria-hidden="true"
+          className="w-full overflow-hidden select-none pointer-events-none flex justify-center pt-2 sm:pt-4 pb-1"
+        >
+          <span
+            className="block whitespace-nowrap font-sans font-extrabold tracking-[-0.055em] leading-[0.88] bg-gradient-to-b from-[#d8dfe9] via-[#e6ebf2] to-transparent dark:from-white/[0.11] dark:via-white/[0.06] dark:to-transparent bg-clip-text text-transparent"
+            style={{ fontSize: 'clamp(4.5rem, 21.5vw, 20rem)' }}
+          >
+            Build x
+          </span>
         </div>
       </footer>
 

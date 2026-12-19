@@ -11,6 +11,16 @@ export interface UsageExample {
   desc: string;
 }
 
+export interface ReleaseDownload {
+  platform: string;
+  version: string;
+  packageLabel: string;
+  url: string;
+  sha256Url?: string;
+  secondaryLabel?: string;
+  secondaryUrl?: string;
+}
+
 export interface ProductSpec {
   label: string;
   value: string;
@@ -60,6 +70,7 @@ export interface BuildXProduct {
   quickCommand?: string;
   installCommands?: InstallCommand[];
   usageExamples?: UsageExample[];
+  downloads?: ReleaseDownload[];
   repoUrl?: string;
   actionLabel: string;
   author?: string;
@@ -73,6 +84,7 @@ export const BUILDX_META = {
   tagline: 'Building x that helps !!',
   founderHandle: 'pr4xh4r',
   email: 'buildx.main@gmail.com',
+  supportEmail: 'buildx.support@gmail.com',
   githubUrl: 'https://github.com/buildx_main',
   repoSubmitUrl: 'https://github.com/pr4xh4r/buildx/issues/new',
   twitterUrl: 'https://x.com/buildx_main',
@@ -85,15 +97,15 @@ export const BUILDX_PRODUCTS: BuildXProduct[] = [
   {
     id: 'agyp',
     name: 'agyp',
-    tagline: 'Multi-account profile switcher for Antigravity-cli',
+    tagline: 'Switch between Antigravity CLI accounts',
     category: 'software',
-    badge: 'Developer CLI',
+    badge: 'CLI Tool',
     status: 'Open Source',
     cardMeta: 'CLI · Python 3.8+ · MIT',
-    cardCommand: '$ agyp next',
+    cardCommand: 'agyp',
     logo: '/logos/agyp.svg',
     description:
-      'Switch Google Antigravity CLI profiles from one terminal menu, track 5-hour and weekly Gemini and Claude quotas side by side, and isolate credentials across accounts.',
+      'Keep multiple Google accounts separate in one terminal menu and check remaining Gemini and Claude limits before starting a session.',
     specs: [
       { label: 'Runtime', value: 'Python 3.8+ (stdlib)' },
       { label: 'Platforms', value: 'Linux, macOS, Windows' },
@@ -101,29 +113,29 @@ export const BUILDX_PRODUCTS: BuildXProduct[] = [
       { label: 'License', value: 'MIT' },
     ],
     highlights: [
-      'Built purely on the Python 3.8+ standard library with zero external pip dependencies.',
-      'Reads 4-column Gemini (5h / Wk) and Claude (5h / Wk) quota windows with live reset countdowns.',
-      'Encrypts credentials per profile in Credential Manager, macOS Keychain, or Secret Service with headless fallback.',
-      'Runs isolated incognito sessions, unified shared sessions, or pinned project sessions concurrently.',
+      'Uses only the Python 3.8+ standard library—no pip packages needed.',
+      'Shows 5-hour and weekly Gemini and Claude limits with reset times.',
+      'Stores credentials per profile in Credential Manager, macOS Keychain, or Secret Service.',
+      'Supports separate incognito, shared, and folder-pinned sessions at the same time.',
     ],
     preview: {
-      title: 'Execution Flow',
-      subtitle: 'Zero-dependency Python CLI built directly around Antigravity credentials.',
+      title: 'How it works',
+      subtitle: 'Runs with Python standard library modules and your OS keyring.',
       steps: [
         {
           step: '01',
-          title: 'Quota Check (Gemini & Claude)',
-          detail: 'Reads 5-hour and weekly quota windows across saved accounts with live reset countdowns.',
+          title: 'Check limits',
+          detail: 'Reads 5-hour and weekly Gemini and Claude limits across saved accounts.',
         },
         {
           step: '02',
-          title: 'Auto Selection (agyp next)',
-          detail: 'Scores profiles by remaining headroom and filters by --claude or --gemini when specified.',
+          title: 'Pick an account',
+          detail: 'agyp next selects whichever account has the most limit left (--claude or --gemini).',
         },
         {
           step: '03',
-          title: 'Profile Isolation Modes',
-          detail: 'Runs isolated incognito sessions, unified config sharing, or pinned project directories concurrently.',
+          title: 'Keep sessions separate',
+          detail: 'Runs isolated incognito, shared, or folder-pinned sessions side by side.',
         },
       ],
     },
@@ -164,7 +176,7 @@ export const BUILDX_PRODUCTS: BuildXProduct[] = [
       ],
     },
     platforms: ['Linux', 'macOS', 'Windows'],
-    tags: ['Python 3.8+', 'Zero Deps', 'TUI', 'Keyring', 'MIT'],
+    tags: ['Python 3.8+', 'Stdlib only', 'TUI', 'Keyring', 'MIT'],
     quickCommand: 'git clone https://github.com/pr4xh4r/agyp && cd agyp && bash install.sh',
     installCommands: [
       {
@@ -181,7 +193,7 @@ export const BUILDX_PRODUCTS: BuildXProduct[] = [
         os: 'Windows',
         command:
           'git clone https://github.com/pr4xh4r/agyp && cd agyp && powershell -ExecutionPolicy Bypass -File install.ps1',
-        note: 'Runs natively in Windows 10/11 PowerShell or CMD (install.bat included).',
+        note: 'Works on Windows 10/11 in PowerShell or CMD (install.bat included).',
       },
     ],
     usageExamples: [
@@ -194,68 +206,68 @@ export const BUILDX_PRODUCTS: BuildXProduct[] = [
   },
   {
     id: 'filo',
-    name: 'Filo (BETA)',
-    tagline: 'Zero-server encrypted vault on Telegram MTProto',
+    name: 'Filo',
+    tagline: 'Encrypted file vault stored in your Telegram',
     category: 'software',
-    badge: 'iOS, Android & Desktop',
+    badge: 'Android · Windows · macOS · Linux',
     status: 'Public Release',
-    cardMeta: 'App · AES-256-GCM · TDLib',
-    cardCommand: '127.0.0.1 range stream',
+    cardMeta: 'Mobile v1.0.8 · Desktop v1.0.7',
+    cardCommand: '127.0.0.1 proxy',
     logo: '/logos/filo-light.webp',
     logoDark: '/logos/filo-dark.webp',
     description:
-      'Encrypt files locally with AES-256-GCM and stream audio or video directly through an in-app localhost proxy while storing encrypted chunks in your own Telegram account.',
+      'Locks files on your device before saving them to your own Telegram account, with built-in video and audio streaming.',
     specs: [
-      { label: 'Client Stack', value: 'Flutter + TDLib' },
+      { label: 'Built with', value: 'Flutter + TDLib' },
       { label: 'Encryption', value: 'AES-256-GCM + Argon2id' },
-      { label: 'Streaming', value: '127.0.0.1 Range Proxy' },
-      { label: 'Backend', value: 'None (Own Telegram)' },
+      { label: 'Streaming', value: 'Local 127.0.0.1 proxy' },
+      { label: 'Releases', value: 'Mobile v1.0.8 · Desktop v1.0.7' },
     ],
     highlights: [
-      'Encrypts files in fixed chunks on device using AES-256-GCM with keys derived via Argon2id.',
-      'Wraps master keys inside iOS Keychain, Android Keystore, or desktop OS secret storage.',
-      'Decodes HTTP byte ranges through a local 127.0.0.1 proxy so video seeks without plaintext temp files.',
-      'Rebuilds the encrypted vault index cleanly across fresh devices without third-party servers.',
+      'Encrypts files in fixed chunks on your device using AES-256-GCM with keys derived via Argon2id.',
+      'Stores master keys inside Android Keystore or desktop OS secret storage.',
+      'Streams HTTP byte ranges through a local 127.0.0.1 server so video seeks without plaintext temp files.',
+      'Signed Android (v1.0.8) and desktop (v1.0.7) builds with published SHA-256 checksums.',
     ],
     preview: {
-      title: 'Zero-Knowledge Stream Path',
-      subtitle: 'All encryption and range decryption stay strictly on your device.',
+      title: 'How streaming works',
+      subtitle: 'Encryption and playback decryption stay on your device.',
       steps: [
         {
           step: '01',
-          title: 'Local Key Derivation',
-          detail: 'Passphrase runs through Argon2id and unlocks master key wrapped in OS Keychain/Keystore.',
+          title: 'Key derivation',
+          detail: 'Your password runs through Argon2id to unlock the key stored in OS Keystore/secret storage.',
         },
         {
           step: '02',
-          title: 'Chunked AES-256-GCM',
-          detail: 'Files split into authenticated cipher chunks before leaving the device over Telegram MTProto.',
+          title: 'Encrypted chunks',
+          detail: 'Files are split and encrypted with AES-256-GCM before uploading to your Telegram.',
         },
         {
           step: '03',
-          title: '127.0.0.1 Seekable Proxy',
-          detail: 'Player requests HTTP byte ranges locally; proxy decrypts only needed chunks in memory.',
+          title: 'Local range playback',
+          detail: 'The player requests byte ranges from 127.0.0.1 and only decrypts the chunks it needs.',
         },
       ],
     },
     simple: {
       tagline: 'Private encrypted vault for your photos, videos, and files using your own Telegram',
       description:
-        'Filo lets you store unlimited large photos, videos, and documents privately in your own Telegram account. Every file is locked with your password on your phone before upload so nobody else can see it, and videos play directly inside the app.',
+        'Filo lets you store large photos, videos, and documents privately in your own Telegram account across mobile and desktop. Every file is locked with your password on your device before upload, and videos stream directly inside the app.',
       specs: [
-        { label: 'Works On', value: 'iPhone, Android & Linux' },
+        { label: 'Works On', value: 'Android, Windows, macOS & Linux' },
         { label: 'Storage Cost', value: 'Free (Your own Telegram)' },
         { label: 'Privacy', value: 'Locked by your password only' },
-        { label: 'Video Playback', value: 'Stream & skip immediately' },
+        { label: 'Latest Builds', value: 'Mobile v1.0.8 · Desktop v1.0.7' },
       ],
       benefits: [
         'Back up big photos and HD videos without paying monthly cloud storage fees.',
-        'Files are locked before leaving your phone, so neither Telegram nor anyone else can open them.',
+        'Files are locked before leaving your device, so neither Telegram nor anyone else can open them.',
         'Watch locked videos and listen to audio straight inside Filo without waiting for a full download.',
-        'Move to a new phone anytime: log in with Telegram and your password to see all your files again.',
+        'Move between phone and desktop anytime: log in with Telegram and your password to see all your files.',
       ],
       stepsTitle: 'How Filo Works',
-      stepsSubtitle: 'Simple private storage with zero third-party cloud accounts.',
+      stepsSubtitle: 'Private storage with no extra cloud account needed.',
       steps: [
         {
           step: '01',
@@ -265,16 +277,51 @@ export const BUILDX_PRODUCTS: BuildXProduct[] = [
         {
           step: '02',
           title: 'Upload photos, videos, or files',
-          detail: 'Filo locks everything right on your phone and saves it safely into your Telegram account.',
+          detail: 'Filo locks everything right on your device and saves it safely into your Telegram account.',
         },
         {
           step: '03',
           title: 'Open & stream anywhere',
-          detail: 'Play stored videos or unlock files from any phone or computer where you sign in.',
+          detail: 'Play stored videos or unlock files on Android, Windows, macOS, or Linux.',
         },
       ],
-      ctaHint: 'Download the latest Android APK, iOS, or Linux desktop build directly from Releases.',
+      ctaHint: 'Official signed Android APK (v1.0.8) and desktop packages (v1.0.7) include SHA-256 checksums.',
     },
+    platforms: ['Android', 'Windows', 'macOS', 'Linux'],
+    downloads: [
+      {
+        platform: 'Android',
+        version: 'v1.0.8',
+        packageLabel: 'Signed APK (65 MB)',
+        url: 'https://github.com/pr4xh4r/filo-public/releases/download/v1.0.8/Filo-1.0.8-android.apk',
+        sha256Url: 'https://github.com/pr4xh4r/filo-public/releases/download/v1.0.8/Filo-1.0.8-android.apk.sha256',
+      },
+      {
+        platform: 'Windows (x64)',
+        version: 'v1.0.7',
+        packageLabel: 'Setup .exe (37 MB)',
+        url: 'https://github.com/pr4xh4r/filo-desktop-public/releases/download/v1.0.7/Filo-Setup-1.0.7-windows-x64.exe',
+        sha256Url: 'https://github.com/pr4xh4r/filo-desktop-public/releases/download/v1.0.7/Filo-Setup-1.0.7-windows-x64.exe.sha256',
+        secondaryLabel: 'Portable .zip',
+        secondaryUrl: 'https://github.com/pr4xh4r/filo-desktop-public/releases/download/v1.0.7/Filo-1.0.7-windows-x64.zip',
+      },
+      {
+        platform: 'macOS (Universal)',
+        version: 'v1.0.7',
+        packageLabel: 'Universal .dmg (45 MB)',
+        url: 'https://github.com/pr4xh4r/filo-desktop-public/releases/download/v1.0.7/Filo-1.0.7-macos-universal.dmg',
+        sha256Url: 'https://github.com/pr4xh4r/filo-desktop-public/releases/download/v1.0.7/Filo-1.0.7-macos-universal.dmg.sha256',
+      },
+      {
+        platform: 'Linux (x64)',
+        version: 'v1.0.7',
+        packageLabel: 'AppImage (30 MB)',
+        url: 'https://github.com/pr4xh4r/filo-desktop-public/releases/download/v1.0.7/Filo-1.0.7-x86_64.AppImage',
+        sha256Url: 'https://github.com/pr4xh4r/filo-desktop-public/releases/download/v1.0.7/Filo-1.0.7-x86_64.AppImage.sha256',
+        secondaryLabel: '.tar.gz',
+        secondaryUrl: 'https://github.com/pr4xh4r/filo-desktop-public/releases/download/v1.0.7/Filo-1.0.7-linux-x64.tar.gz',
+      },
+    ],
     tags: ['Flutter', 'TDLib', 'AES-256-GCM', 'Argon2id'],
     repoUrl: 'https://github.com/pr4xh4r/filo-public/releases',
     actionLabel: 'Releases',

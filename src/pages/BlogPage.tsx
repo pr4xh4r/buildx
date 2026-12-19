@@ -13,8 +13,8 @@ import {
 } from 'lucide-react';
 import { BUILDX_META } from '../data/productsData';
 import { BUILDX_POSTS, type BlogCategory, type BuildXPost } from '../data/blogData';
-import { useTheme } from '../context/theme';
 import { DuotoneMagnifierIcon } from '../components/CircuitPattern';
+import { HeroPixelGrid } from '../components/HeroPixelGrid';
 import { SubmissionModal } from '../components/SubmissionModal';
 import { assetUrl } from '../utils/assetUrl';
 
@@ -58,11 +58,11 @@ const ArticleReader: React.FC<{
 
       <header className="space-y-5 pb-6 border-b border-[var(--bx-border)]">
         <div className="flex items-center gap-3 flex-wrap">
-          <span className="font-mono text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-none bg-[var(--bx-accent-soft)] text-[var(--bx-accent)]">
+          <span className="font-mono text-[10px] uppercase tracking-wider font-semibold px-2.5 py-0.5 rounded-lg bg-[var(--bx-accent-soft)] text-[var(--bx-accent)]">
             {post.category}
           </span>
           {post.reviewedByBuildX && (
-            <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-none border border-[var(--bx-border)] bg-[var(--bx-surface-subtle)] text-[var(--bx-text)]">
+            <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider font-semibold px-2.5 py-0.5 rounded-lg border border-[var(--bx-border)] bg-[var(--bx-surface-subtle)] text-[var(--bx-text)]">
               <ShieldCheck className="w-3 h-3 text-[var(--bx-accent)]" />
               Reviewed by Build x
             </span>
@@ -74,7 +74,7 @@ const ArticleReader: React.FC<{
           </span>
         </div>
 
-        <h1 className="font-pixel-head text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[var(--bx-text)] leading-[1.1]">
+        <h1 className="font-pixel-head text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-[-0.035em] text-[var(--bx-text)] leading-[1.08]">
           {post.title}
         </h1>
 
@@ -85,21 +85,23 @@ const ArticleReader: React.FC<{
         <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
           <div className="flex items-center gap-3">
             {!post.author && (
-              <img
-                src={assetUrl('/hero_avatar.png')}
-                alt={BUILDX_META.founderHandle}
-                loading="lazy"
-                decoding="async"
-                className="w-9 h-9 rounded-full object-cover object-top border border-[var(--bx-border)]"
-              />
+              <div className="w-9 h-9 rounded-xl bg-[var(--bx-surface-elevated)] border border-[var(--bx-border)] flex items-center justify-center p-1.5 shrink-0">
+                <img
+                  src={assetUrl('/logos/buildx.svg')}
+                  alt={BUILDX_META.name}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-contain"
+                />
+              </div>
             )}
             <div className="text-xs">
-              <div className="font-semibold text-[var(--bx-text)]">
-                @{post.author ?? BUILDX_META.founderHandle}
+              <div className="font-bold text-[var(--bx-text)]">
+                {post.author ? `@${post.author}` : BUILDX_META.name}
               </div>
-              <div className="text-[var(--bx-dim)]">
-                {post.author ? 'Community Contributor' : BUILDX_META.name}
-              </div>
+              {post.author && (
+                <div className="text-[var(--bx-dim)]">Community Contributor</div>
+              )}
             </div>
           </div>
 
@@ -108,9 +110,9 @@ const ArticleReader: React.FC<{
               href={post.projectUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="cred-outline-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-none bg-[var(--bx-surface)] text-xs font-semibold text-[var(--bx-text)]"
+              className="cred-outline-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--bx-surface-elevated)] text-xs font-semibold text-[var(--bx-text)]"
             >
-              <span>View Project</span>
+              <span>Read source</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </a>
           )}
@@ -123,8 +125,36 @@ const ArticleReader: React.FC<{
         ))}
       </div>
 
+      {post.projectUrl && (
+        <div className="cred-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-0.5 min-w-0">
+            <div className="text-xs font-semibold text-[var(--bx-text)]">
+              Read the full piece
+            </div>
+            <a
+              href={post.projectUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs sm:text-sm text-[var(--bx-accent)] hover:underline break-all"
+            >
+              {post.projectUrl}
+            </a>
+          </div>
+
+          <a
+            href={post.projectUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="cred-tactile-btn inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold shrink-0"
+          >
+            <span>Open link</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </a>
+        </div>
+      )}
+
       {post.codeSnippet && (
-        <div className="rounded-none bg-black text-white p-4 border border-white/15 space-y-2.5">
+        <div className="rounded-2xl bg-black text-white p-4 border border-white/15 space-y-2.5">
           <div className="flex items-center justify-between text-[11px] text-zinc-400">
             <span className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-[0.12em] text-[10px]">
               <Terminal className="w-3.5 h-3.5 text-[#70e627]" />
@@ -145,16 +175,18 @@ const ArticleReader: React.FC<{
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1.5 pt-2">
-        {post.tags.map((tag) => (
-          <span
-            key={tag}
-            className="font-mono text-[10px] font-medium px-2.5 py-1 rounded-none bg-[var(--bx-surface-subtle)] border border-[var(--bx-border)] text-[var(--bx-muted)]"
-          >
-            {tag}
-          </span>
-        ))}
-      </div>
+      {post.tags.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 pt-2">
+          {post.tags.map((tag) => (
+            <span
+              key={tag}
+              className="font-mono text-[10px] font-medium px-2.5 py-1 rounded-lg bg-[var(--bx-surface-subtle)] border border-[var(--bx-border)] text-[var(--bx-muted)]"
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+      )}
 
       {(prevPost || nextPost) && (
         <nav
@@ -165,7 +197,7 @@ const ArticleReader: React.FC<{
             <button
               type="button"
               onClick={() => onNavigate(`/blog/${prevPost.id}`)}
-              className="cred-card cred-card-hover rounded-none p-4 text-left space-y-1.5 cursor-pointer"
+              className="cred-card cred-card-hover rounded-2xl p-4 text-left space-y-1.5 cursor-pointer"
             >
               <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-[var(--bx-dim)]">
                 <ArrowLeft className="w-3 h-3" />
@@ -183,7 +215,7 @@ const ArticleReader: React.FC<{
             <button
               type="button"
               onClick={() => onNavigate(`/blog/${nextPost.id}`)}
-              className="cred-card cred-card-hover rounded-none p-4 text-left sm:text-right space-y-1.5 cursor-pointer"
+              className="cred-card cred-card-hover rounded-2xl p-4 text-left sm:text-right space-y-1.5 cursor-pointer"
             >
               <span className="inline-flex items-center gap-1 sm:justify-end font-mono text-[10px] uppercase tracking-wider text-[var(--bx-dim)]">
                 Next
@@ -201,15 +233,11 @@ const ArticleReader: React.FC<{
 };
 
 export const BlogPage: React.FC<BlogPageProps> = ({ postId, onNavigate }) => {
-  const { theme } = useTheme();
   const [category, setCategory] = useState<BlogCategory>('All');
   const [query, setQuery] = useState('');
   const [submitOpen, setSubmitOpen] = useState(false);
 
   const closeSubmit = useCallback(() => setSubmitOpen(false), []);
-  const natureBg = assetUrl(
-    theme === 'dark' ? '/backgrounds/nature-night.webp' : '/backgrounds/nature-day.webp'
-  );
 
   const activePost = useMemo(
     () => (postId ? BUILDX_POSTS.find((p) => p.id === postId) ?? null : null),
@@ -236,7 +264,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ postId, onNavigate }) => {
 
   if (postId && !activePost) {
     return (
-      <div className="max-w-xl mx-auto cred-card rounded-none p-10 text-center space-y-4">
+      <div className="max-w-xl mx-auto cred-card rounded-2xl p-10 text-center space-y-4">
         <h1 className="font-pixel-head text-2xl font-bold text-[var(--bx-text)]">
           Article not found.
         </h1>
@@ -246,7 +274,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ postId, onNavigate }) => {
         <button
           type="button"
           onClick={() => onNavigate('/blog')}
-          className="cred-tactile-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-none text-xs font-bold cursor-pointer"
+          className="cred-tactile-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to blog</span>
@@ -267,52 +295,37 @@ export const BlogPage: React.FC<BlogPageProps> = ({ postId, onNavigate }) => {
           <span>Back to home</span>
         </button>
 
-        <div className="cred-card rounded-none p-6 sm:p-8 relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <img
-            src={natureBg}
-            alt=""
-            decoding="async"
-            aria-hidden="true"
-            className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-bottom [image-rendering:pixelated]"
-          />
-          <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 blog-card-nature-veil" />
+        <div className="cred-card rounded-2xl p-6 sm:p-8 lg:p-10 relative overflow-hidden">
+          <HeroPixelGrid />
 
-          <div className="relative z-10 space-y-3 max-w-xl">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--bx-accent)]">
-              Writing
+          <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div className="space-y-3 max-w-xl">
+              <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.16em] text-[var(--bx-accent)]">
+                Blog
+              </div>
+              <h1 className="font-pixel-head text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-[-0.04em] leading-[1.06] text-[var(--bx-text)]">
+                Build blog.
+              </h1>
+              <p className="text-sm sm:text-base text-[var(--bx-muted)] leading-relaxed">
+                Understand the future. Decode the universe.
+              </p>
             </div>
-            <h1 className="font-pixel-head text-4xl sm:text-5xl font-bold tracking-tight text-[var(--bx-text)]">
-              Build blog.
-            </h1>
-            <p className="text-sm text-[var(--bx-muted)] leading-relaxed">
-              Engineering writeups, architecture notes, and build logs from Build x.
-            </p>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+
+            <div className="flex items-center shrink-0">
               <button
                 type="button"
                 onClick={() => setSubmitOpen(true)}
-                className="cred-tactile-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-none text-xs font-bold cursor-pointer"
+                className="cred-tactile-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer"
               >
                 <PenLine className="w-3.5 h-3.5" />
                 <span>Submit a Post</span>
               </button>
-              <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--bx-muted)]">
-                <ShieldCheck className="w-3.5 h-3.5 text-[var(--bx-accent)]" />
-                Published after Build x review
-              </span>
             </div>
           </div>
-
-          <img
-            src={assetUrl('/illustrations/blog-isometric.png')}
-            alt="Pixel-art engineering field journal with code card, pen, and sprout"
-            decoding="async"
-            className="relative z-10 w-28 h-28 sm:w-36 sm:h-36 object-contain select-none shrink-0 self-start sm:self-center [image-rendering:pixelated]"
-          />
         </div>
 
-        <div className="flex flex-col-reverse sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--bx-border)] pb-5">
-          <div className="flex flex-wrap items-center gap-6">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-4">
+          <div className="ios-segmented inline-flex flex-wrap items-center gap-0.5 w-fit">
             {CATEGORIES.map((cat) => {
               const count =
                 cat === 'All'
@@ -325,34 +338,34 @@ export const BlogPage: React.FC<BlogPageProps> = ({ postId, onNavigate }) => {
                   key={cat}
                   type="button"
                   onClick={() => setCategory(cat)}
-                  className={`relative pb-2 -mb-5 text-xs font-semibold tracking-wide transition-colors cursor-pointer flex items-center gap-2 border-b-2 ${
+                  className={`ios-segmented-item px-3.5 py-1.5 text-xs font-semibold tracking-tight cursor-pointer inline-flex items-center gap-1.5 ${
                     isActive
-                      ? 'text-[var(--bx-text)] border-[var(--bx-accent)]'
-                      : 'text-[var(--bx-dim)] border-transparent hover:text-[var(--bx-text)]'
+                      ? 'ios-segmented-active'
+                      : 'text-[var(--bx-muted)] hover:text-[var(--bx-text)]'
                   }`}
                 >
                   <span>{cat}</span>
-                  <span className="text-[11px] font-medium opacity-65">{count}</span>
+                  <span className="text-[11px] font-medium opacity-55">{count}</span>
                 </button>
               );
             })}
           </div>
 
           <div className="relative w-full sm:w-72">
-            <DuotoneMagnifierIcon className="w-4 h-4 text-[var(--bx-text)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <DuotoneMagnifierIcon className="w-4 h-4 text-[var(--bx-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search articles, tags..."
-              className="w-full pl-10 pr-4 py-2 rounded-none bg-[var(--bx-surface)] border border-[var(--bx-border)] text-sm text-[var(--bx-text)] placeholder:text-[var(--bx-dim)] focus:outline-none focus:border-[var(--bx-accent)] transition-colors"
+              className="w-full pl-10 pr-4 py-2 rounded-xl bg-[var(--bx-surface-subtle)] border border-transparent text-sm text-[var(--bx-text)] placeholder:text-[var(--bx-dim)] focus:outline-none focus:bg-[var(--bx-surface-elevated)] focus:border-[var(--bx-border-strong)] transition-colors"
             />
           </div>
         </div>
       </div>
 
       {filteredPosts.length === 0 ? (
-        <div className="cred-card rounded-none p-12 text-center space-y-3">
+        <div className="cred-card rounded-2xl p-12 text-center space-y-3">
           <p className="font-pixel-head text-xl font-bold text-[var(--bx-text)]">
             No matching articles found.
           </p>
@@ -368,16 +381,20 @@ export const BlogPage: React.FC<BlogPageProps> = ({ postId, onNavigate }) => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div
+          className={`grid grid-cols-1 gap-4 ${
+            filteredPosts.length >= 2 ? 'md:grid-cols-2' : ''
+          }`}
+        >
           {filteredPosts.map((post) => (
             <article
               key={post.id}
               onClick={() => onNavigate(`/blog/${post.id}`)}
-              className="group cred-card cred-card-hover rounded-none p-5 flex flex-col justify-between gap-5 cursor-pointer"
+              className="group cred-card cred-card-hover rounded-2xl p-5 flex flex-col justify-between gap-5 cursor-pointer"
             >
               <div className="space-y-3.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-none bg-[var(--bx-accent-soft)] text-[var(--bx-accent)]">
+                  <span className="font-mono text-[10px] uppercase tracking-wider font-semibold px-2.5 py-0.5 rounded-lg bg-[var(--bx-accent-soft)] text-[var(--bx-accent)]">
                     {post.category}
                   </span>
                   <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--bx-dim)]">
@@ -396,16 +413,18 @@ export const BlogPage: React.FC<BlogPageProps> = ({ postId, onNavigate }) => {
               </div>
 
               <div className="space-y-3">
-                <div className="flex flex-wrap gap-1.5">
-                  {post.tags.slice(0, 3).map((tag) => (
-                    <span
-                      key={tag}
-                      className="font-mono text-[10px] px-2 py-0.5 rounded-none bg-[var(--bx-surface-subtle)] border border-[var(--bx-border)] text-[var(--bx-dim)]"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
+                {post.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {post.tags.slice(0, 3).map((tag) => (
+                      <span
+                        key={tag}
+                        className="font-mono text-[10px] px-2.5 py-0.5 rounded-lg bg-[var(--bx-surface-subtle)] border border-[var(--bx-border)] text-[var(--bx-dim)]"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
 
                 <div className="pt-3 border-t border-[var(--bx-border)] flex items-center justify-between text-xs">
                   <span className="font-mono text-[11px] text-[var(--bx-dim)]">
